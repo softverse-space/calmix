@@ -31,7 +31,7 @@ final class AudioController {
     /// Peak level 0…1 per app bundle ID, for apps with an own tap.
     private(set) var appLevels: [String: Float] = [:]
     /// Mixer volumes per app bundle ID.
-    var appVolumes: [String: AppVolume] = [:] { didSet { reconcile() } }
+    var appVolumes: [String: AppVolume] = [:] { didSet { publish() } }
 
     var isEnabled = true { didSet { reconcile() } }
     var keepEQDuringCalls = false { didSet { reconcile() } }
@@ -46,6 +46,11 @@ final class AudioController {
     @ObservationIgnored private var processes: [AudioProcessInfo] = []
     /// Excluded bundle IDs seen in this session. The set only grows, so helpers do not cause repeated rebuilds.
     @ObservationIgnored private var seenExclusions = Set<String>()
+    /// Apps that played in this session, with the exact bundle IDs of their processes. Each gets an own tap.
+    @ObservationIgnored private var knownApps: [String: Set<String>] = [:]
+    @ObservationIgnored private var appOrder: [String] = []
+    /// App IDs of the per-app taps of the running graph, in tap order (tap 1, 2, …).
+    @ObservationIgnored private var graphAppIDs: [String] = []
     @ObservationIgnored private var callApp: String?
     @ObservationIgnored private var lastCallInput: Date?
     @ObservationIgnored private var isSleeping = false
@@ -163,6 +168,8 @@ final class AudioController {
             callApp = nil
         }
 
+        learnApps()
+        updateLevels()
         watchdog()
         reconcile()
         if let graph {
@@ -213,17 +220,21 @@ final class AudioController {
         // Drop entries that the user removed from the list.
         seenExclusions = seenExclusions.filter { ExclusionRules.isExcluded($0, roots: excludedApps) }
         let exclusions = seenExclusions.sorted()
-        if !forceRebuild, let graph, graph.device.uid == device.uid, graph.excluded == exclusions {
+        let appIDs = Array(appOrder.filter { !ExclusionRules.isExcluded($0, roots: excludedApps) }
+            .prefix(RealtimeEngine.maxTaps - 1))
+        let appTaps = appIDs.map { (knownApps[$0] ?? []).filter { !ExclusionRules.isExcluded($0, roots: excludedApps) }.sorted() }
+        if !forceRebuild, let graph, graph.device.uid == device.uid, graph.excluded == exclusions, graph.appTaps == appTaps {
             if status != .running { status = .running }
             return
         }
         forceRebuild = false
         rebuildCount += 1
         do {
-            graph = try await worker.start(device: device, excluded: exclusions, engine: engine)
+            graph = try await worker.start(device: device, excluded: exclusions, appTaps: appTaps, engine: engine)
+            graphAppIDs = appIDs
             publish()
             status = .running
-            log.notice("Running on \(device.name, privacy: .public), \(exclusions.count) exclusions, build \(self.rebuildCount)")
+            log.notice("Running on \(device.name, privacy: .public), \(exclusions.count) exclusions, \(appTaps.count) app taps, build \(self.rebuildCount)")
         } catch {
             graph = nil
             log.error("Start failed: \(String(describing: error), privacy: .public)")
@@ -234,6 +245,7 @@ final class AudioController {
     private func stopGraph() async {
         guard graph != nil else { return }
         graph = nil
+        graphAppIDs = []
         await worker.stop()
     }
 
@@ -243,7 +255,38 @@ final class AudioController {
         let bands = Array(preset.bands.filter(\.isEnabled).prefix(RealtimeEngine.maxBands))
         let coefficients = bands.map { BiquadCoefficients(band: $0, sampleRate: rate) }
         let preamp = preset.preamp + EQResponse.automaticHeadroom(bands: bands, sampleRate: rate)
-        engine.publish(coefficients: coefficients, preampDB: preamp, bypass: false)
+        let tapGains = [1.0] + graphAppIDs.map { (appVolumes[$0] ?? AppVolume()).gain }
+        engine.publish(coefficients: coefficients, preampDB: preamp, bypass: false, tapGains: tapGains)
+    }
+
+    /// Remembers each app that plays (and its helper bundle IDs). A new app or helper rebuilds the graph once.
+    private func learnApps() {
+        let me = getpid()
+        let playing = processes.filter {
+            $0.isRunningOutput && $0.pid != me && !$0.bundleID.isEmpty && !ExclusionRules.isExcluded($0.bundleID, roots: excludedApps)
+        }
+        guard !playing.isEmpty else { return }
+        for group in MixerApp.group(playing) {
+            if knownApps[group.appID] == nil { appOrder.append(group.appID) }
+            knownApps[group.appID, default: []].formUnion(group.bundleIDs)
+        }
+    }
+
+    private func updateLevels() {
+        guard graph != nil, !graphAppIDs.isEmpty else {
+            if !appLevels.isEmpty { appLevels = [:] }
+            return
+        }
+        let peaks = engine.takeTapPeaks(count: graphAppIDs.count + 1)
+        var levels: [String: Float] = [:]
+        for (i, appID) in graphAppIDs.enumerated() where i + 1 < peaks.count {
+            // Fall back slowly, so the meter does not flicker at 4 Hz.
+            levels[appID] = max(min(peaks[i + 1], 1), (appLevels[appID] ?? 0) * 0.6)
+        }
+        appLevels = levels
+        if tick % 20 == 0 {
+            log.debug("Levels: \(levels.map { "\($0.key)=\(String(format: "%.3f", $0.value))" }.joined(separator: " "), privacy: .public) global=\(String(format: "%.3f", peaks.first ?? 0), privacy: .public)")
+        }
     }
 
     /// A tap can deliver only silence after a long uptime (risk R1). Rebuild when apps play but the tap is silent.

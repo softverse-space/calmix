@@ -10,15 +10,21 @@ import Synchronization
 /// statistics through atomics and the spectrum through a ring buffer.
 final class RealtimeEngine: @unchecked Sendable {
     static let maxBands = EQPreset.maxBands
-    private static let headerSize = 3   // band count, preamp (linear), bypass
-    private static let slotSize = headerSize + maxBands * 5
+    /// Tap 0 is the global tap. Taps 1… are per-app taps (mixer volume).
+    static let maxTaps = 24
+    private static let headerSize = 4   // band count, preamp (linear), bypass, tap count
+    private static let gainsOffset = headerSize
+    private static let coefficientsOffset = headerSize + maxTaps
+    private static let slotSize = coefficientsOffset + maxBands * 5
     static let spectrumCapacity = 8_192
+    private static let maxFrames = 8_192
 
     // Main → IO
     private let slots = UnsafeMutablePointer<Double>.allocate(capacity: 3 * slotSize)
     private let index = TripleBufferIndex()
     /// Index of the first tap buffer in the aggregate input. Set before the IOProc starts.
     private let tapBufferIndex = Atomic<Int>(0)
+    private let tapCount = Atomic<Int>(1)
     let visualizationEnabled = Atomic<Bool>(false)
 
     // IO → main
@@ -29,46 +35,72 @@ final class RealtimeEngine: @unchecked Sendable {
     private let spectrum = UnsafeMutablePointer<Float>.allocate(capacity: spectrumCapacity)
     private let spectrumWrite = Atomic<Int>(0)
 
+    /// Peak per tap after its gain. Written by the IO thread, read and reset by the main thread.
+    /// Aligned 32-bit loads and stores are single-copy atomic on arm64 and x86_64. A lost update only
+    /// changes one meter frame, so the meters use plain memory instead of 24 atomics.
+    private let tapPeaks = UnsafeMutablePointer<Float>.allocate(capacity: maxTaps)
+
     // IO thread only
     private let state = UnsafeMutablePointer<Double>.allocate(capacity: maxBands * 4)
+    private let mix = UnsafeMutablePointer<Double>.allocate(capacity: maxFrames * 2)
 
     init() {
         slots.initialize(repeating: 0, count: 3 * Self.slotSize)
         for s in 0..<3 { slots[s * Self.slotSize + 1] = 1 }   // preamp 1.0
         spectrum.initialize(repeating: 0, count: Self.spectrumCapacity)
         state.initialize(repeating: 0, count: Self.maxBands * 4)
+        mix.initialize(repeating: 0, count: Self.maxFrames * 2)
+        tapPeaks.initialize(repeating: 0, count: Self.maxTaps)
+        for s in 0..<3 { slots[s * Self.slotSize + 3] = 1; slots[s * Self.slotSize + Self.gainsOffset] = 1 }
     }
 
     deinit {
         slots.deallocate()
         spectrum.deallocate()
         state.deallocate()
+        mix.deallocate()
+        tapPeaks.deallocate()
     }
 
     // MARK: Main thread
 
     /// Publishes new EQ settings. Main thread only.
-    func publish(coefficients: [BiquadCoefficients], preampDB: Double, bypass: Bool) {
+    /// `tapGains[0]` is the global tap (normally 1). The others follow the per-app taps of the graph.
+    func publish(coefficients: [BiquadCoefficients], preampDB: Double, bypass: Bool, tapGains: [Double]) {
         let base = slots + index.writeSlot * Self.slotSize
         let count = min(coefficients.count, Self.maxBands)
         base[0] = Double(count)
         base[1] = pow(10, preampDB / 20)
         base[2] = bypass ? 1 : 0
+        let taps = min(max(tapGains.count, 1), Self.maxTaps)
+        base[3] = Double(taps)
+        for t in 0..<taps { base[Self.gainsOffset + t] = t < tapGains.count ? tapGains[t] : 1 }
         for (i, c) in coefficients.prefix(count).enumerated() {
-            let p = base + Self.headerSize + i * 5
+            let p = base + Self.coefficientsOffset + i * 5
             p[0] = c.b0; p[1] = c.b1; p[2] = c.b2; p[3] = c.a1; p[4] = c.a2
         }
         index.publish()
     }
 
     /// Call only while no IOProc runs.
-    func prepareForNewGraph(tapBufferIndex: Int) {
+    func prepareForNewGraph(tapBufferIndex: Int, tapCount: Int) {
         self.tapBufferIndex.store(tapBufferIndex, ordering: .relaxed)
+        self.tapCount.store(min(max(tapCount, 1), Self.maxTaps), ordering: .relaxed)
+        tapPeaks.update(repeating: 0, count: Self.maxTaps)
         state.update(repeating: 0, count: Self.maxBands * 4)
         consecutiveSilentCallbacks.store(0, ordering: .relaxed)
     }
 
     func takePeak() -> Float { Float(bitPattern: peakBits.exchange(0, ordering: .relaxed)) }
+
+    /// Peak of each tap since the last call (0 … 1+), then resets them.
+    func takeTapPeaks(count: Int) -> [Float] {
+        (0..<min(count, Self.maxTaps)).map { t in
+            let v = tapPeaks[t]
+            tapPeaks[t] = 0
+            return v
+        }
+    }
 
     var latencyFrames: Int64 { delayFrames.load(ordering: .relaxed) }
 
@@ -109,32 +141,45 @@ final class RealtimeEngine: @unchecked Sendable {
             delayFrames.store(Int64(outTime.pointee.mSampleTime - inTime.pointee.mSampleTime), ordering: .relaxed)
         }
 
-        let tap = tapBufferIndex.load(ordering: .relaxed)
-        guard tap < inABL.count, let in0 = inABL[tap].mData?.assumingMemoryBound(to: Float.self) else { return }
-        let inChannels = Int(inABL[tap].mNumberChannels)
-        let interleaved = inChannels >= 2
-        let inRight: UnsafeMutablePointer<Float>? = interleaved ? nil
-            : (tap + 1 < inABL.count ? inABL[tap + 1].mData?.assumingMemoryBound(to: Float.self) : nil)
-        let frames = min(outFrames, Int(inABL[tap].mDataByteSize) / (4 * max(inChannels, 1)))
-
+        let firstTap = tapBufferIndex.load(ordering: .relaxed)
         let slot = slots + index.acquireReadSlot() * Self.slotSize
         let bandCount = Int(slot[0])
         let preamp = slot[1]
         let bypass = slot[2] != 0
-        let coefficients = slot + Self.headerSize
+        let gains = slot + Self.gainsOffset
+        let coefficients = slot + Self.coefficientsOffset
+        let taps = min(tapCount.load(ordering: .relaxed), Int(slot[3]), inABL.count - firstTap)
+        guard taps > 0 else { return }
+        let frames = min(outFrames, Self.maxFrames)
+        mix.update(repeating: 0, count: frames * 2)
+
+        // 1. Mix the taps, each with its app volume.
+        var signal = false
+        for t in 0..<taps {
+            let buffer = inABL[firstTap + t]
+            guard let input = buffer.mData?.assumingMemoryBound(to: Float.self) else { continue }
+            let channels = max(Int(buffer.mNumberChannels), 1)
+            let n = min(frames, Int(buffer.mDataByteSize) / (4 * channels))
+            let g = gains[t]
+            var tapPeak: Float = 0
+            for f in 0..<n {
+                let l = Double(input[f * channels])
+                let r = channels > 1 ? Double(input[f * channels + 1]) : l
+                if l != 0 || r != 0 { signal = true }
+                mix[f * 2] += l * g
+                mix[f * 2 + 1] += r * g
+                tapPeak = max(tapPeak, Float(abs(l * g)), Float(abs(r * g)))
+            }
+            if tapPeak > tapPeaks[t] { tapPeaks[t] = tapPeak }
+        }
+
         let visualize = visualizationEnabled.load(ordering: .relaxed)
         var write = spectrumWrite.load(ordering: .relaxed)
-
         var peak: Float = 0
-        var signal = false
+
+        // 2. EQ, soft clip, output.
         for f in 0..<frames {
-            var l: Double, r: Double
-            if interleaved {
-                l = Double(in0[f * inChannels]); r = Double(in0[f * inChannels + 1])
-            } else {
-                l = Double(in0[f]); r = inRight.map { Double($0[f]) } ?? l
-            }
-            if l != 0 || r != 0 { signal = true }
+            var l = mix[f * 2], r = mix[f * 2 + 1]
             if !bypass {
                 l *= preamp; r *= preamp
                 for b in 0..<bandCount {
@@ -148,8 +193,8 @@ final class RealtimeEngine: @unchecked Sendable {
                     z[3] = c[2] * r - c[4] * yr
                     l = yl; r = yr
                 }
-                l = Self.softClip(l); r = Self.softClip(r)
             }
+            l = Self.softClip(l); r = Self.softClip(r)
             let fl = Float(l), fr = Float(r)
             peak = max(peak, abs(fl), abs(fr))
             if outChannels >= 2 {

@@ -23,6 +23,7 @@ actor AudioWorker {
     struct GraphInfo: Sendable {
         var device: OutputDevice
         var excluded: [String]
+        var appTaps: [[String]]
         var sampleRate: Double
     }
 
@@ -56,7 +57,7 @@ actor AudioWorker {
     }
 
     var currentGraph: GraphInfo? {
-        graph.map { GraphInfo(device: $0.device, excluded: $0.excludedBundleIDs, sampleRate: $0.sampleRate) }
+        graph.map { GraphInfo(device: $0.device, excluded: $0.excludedBundleIDs, appTaps: $0.appTaps, sampleRate: $0.sampleRate) }
     }
 
     /// Nominal sample rate of the device now, to detect a format change.
@@ -64,11 +65,11 @@ actor AudioWorker {
         try? CoreAudio.value(device.id, kAudioDevicePropertyNominalSampleRate, initial: Float64(0))
     }
 
-    func start(device: OutputDevice, excluded: [String], engine: RealtimeEngine) throws -> GraphInfo {
+    func start(device: OutputDevice, excluded: [String], appTaps: [[String]], engine: RealtimeEngine) throws -> GraphInfo {
         stop()
-        let g = try TapGraph(device: device, excludedBundleIDs: excluded, engine: engine)
+        let g = try TapGraph(device: device, excludedBundleIDs: excluded, appTaps: appTaps, engine: engine)
         graph = g
-        return GraphInfo(device: device, excluded: excluded, sampleRate: g.sampleRate)
+        return GraphInfo(device: device, excluded: excluded, appTaps: g.appTaps, sampleRate: g.sampleRate)
     }
 
     func stop() {

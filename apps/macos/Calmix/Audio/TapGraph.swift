@@ -8,17 +8,21 @@ import Foundation
 final class TapGraph {
     let device: OutputDevice
     let excludedBundleIDs: [String]
+    /// Per-app taps, in aggregate order after the global tap. Each entry lists the app's exact bundle IDs.
+    let appTaps: [[String]]
     private(set) var sampleRate: Double = 48_000
     private var tapID = AudioObjectID(kAudioObjectUnknown)
+    private var appTapIDs: [AudioObjectID] = []
     private var aggregateID = AudioObjectID(kAudioObjectUnknown)
     private var procID: AudioDeviceIOProcID?
 
     /// IO buffer size. 128 frames ≈ 8 ms added latency (spike 1). Bluetooth gets more.
     private var bufferFrames: UInt32 { device.isBluetooth ? 512 : 128 }
 
-    init(device: OutputDevice, excludedBundleIDs: [String], engine: RealtimeEngine) throws {
+    init(device: OutputDevice, excludedBundleIDs: [String], appTaps: [[String]], engine: RealtimeEngine) throws {
         self.device = device
         self.excludedBundleIDs = excludedBundleIDs
+        self.appTaps = Array(appTaps.prefix(RealtimeEngine.maxTaps - 1))
         do {
             try build(engine: engine)
         } catch {
@@ -36,10 +40,28 @@ final class TapGraph {
         description.name = "Calmix"
         description.muteBehavior = .mutedWhenTapped
         description.isPrivate = true
-        description.bundleIDs = excludedBundleIDs
+        // Apps with an own tap are not in the global tap.
+        description.bundleIDs = excludedBundleIDs + appTaps.flatMap { $0 }
         var tap = AudioObjectID(kAudioObjectUnknown)
         try CoreAudio.check(AudioHardwareCreateProcessTap(description, &tap), "create process tap")
         tapID = tap
+
+        // 1b. One tap per mixer app, so the app gets its own volume and meter.
+        //     `processRestoreEnabled` keeps the app in its tap when it restarts.
+        var tapUIDs = [description.uuid.uuidString]
+        for bundleIDs in appTaps {
+            let app = CATapDescription(stereoMixdownOfProcesses: [])
+            app.uuid = UUID()
+            app.name = "Calmix app"
+            app.bundleIDs = bundleIDs
+            app.isProcessRestoreEnabled = true
+            app.muteBehavior = .mutedWhenTapped
+            app.isPrivate = true
+            var id = AudioObjectID(kAudioObjectUnknown)
+            try CoreAudio.check(AudioHardwareCreateProcessTap(app, &id), "create app tap")
+            appTapIDs.append(id)
+            tapUIDs.append(app.uuid.uuidString)
+        }
 
         // 2. Private aggregate device. The real device is the clock. Other apps cannot see it.
         let aggregate: [String: Any] = [
@@ -50,8 +72,8 @@ final class TapGraph {
             kAudioAggregateDeviceIsStackedKey: false,
             kAudioAggregateDeviceTapAutoStartKey: true,
             kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: device.uid]],
-            kAudioAggregateDeviceTapListKey: [[kAudioSubTapDriftCompensationKey: true,
-                                               kAudioSubTapUIDKey: description.uuid.uuidString]],
+            kAudioAggregateDeviceTapListKey: tapUIDs.map { [kAudioSubTapDriftCompensationKey: true,
+                                                             kAudioSubTapUIDKey: $0] },
         ]
         var aggregateDevice = AudioObjectID(kAudioObjectUnknown)
         try CoreAudio.check(AudioHardwareCreateAggregateDevice(aggregate as CFDictionary, &aggregateDevice),
@@ -65,7 +87,7 @@ final class TapGraph {
         AudioObjectSetPropertyData(aggregateDevice, &addr, 0, nil, UInt32(MemoryLayout<UInt32>.size), &frames)
 
         // 3. IOProc. The device's own input streams come first in the aggregate input; the tap follows.
-        engine.prepareForNewGraph(tapBufferIndex: device.inputStreamCount)
+        engine.prepareForNewGraph(tapBufferIndex: device.inputStreamCount, tapCount: tapUIDs.count)
         var proc: AudioDeviceIOProcID?
         try CoreAudio.check(AudioDeviceCreateIOProcIDWithBlock(&proc, aggregateDevice, nil, Self.ioBlock(engine)),
                             "create IOProc")
@@ -110,5 +132,7 @@ final class TapGraph {
         aggregateID = AudioObjectID(kAudioObjectUnknown)
         if tapID != kAudioObjectUnknown { AudioHardwareDestroyProcessTap(tapID) }
         tapID = AudioObjectID(kAudioObjectUnknown)
+        appTapIDs.forEach { AudioHardwareDestroyProcessTap($0) }
+        appTapIDs = []
     }
 }
