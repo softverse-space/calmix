@@ -36,11 +36,12 @@ final class AppModel {
         audio.isEnabled = library.isEnabled
         audio.keepEQDuringCalls = library.keepEQDuringCalls
         audio.excludedApps = library.excludedApps
+        audio.appVolumes = library.appVolumes
         audio.onDeviceChange = { [weak self] device in self?.deviceChanged(device) }
     }
 
     func start() {
-        audio.apply(preset)
+        applyToAudio()
         audio.start()
     }
 
@@ -83,6 +84,77 @@ final class AppModel {
         library.excludedApps.removeAll { $0 == bundleID }
         if excluded { library.excludedApps.append(bundleID) }
         audio.excludedApps = library.excludedApps
+        scheduleSave()
+    }
+
+    // MARK: Simple / Advanced
+
+    /// Simple or Advanced for the current device.
+    var eqMode: EQMode {
+        get { deviceUID.flatMap { library.modes[$0] } ?? .advanced }
+        set {
+            guard let uid = deviceUID else { return }
+            library.modes[uid] = newValue
+            if newValue == .simple { selectedBandID = nil }
+            applyToAudio()
+            scheduleSave()
+        }
+    }
+
+    /// The 10 gains of Simple mode for the current device.
+    var simpleGains: [Double] { deviceUID.flatMap { library.simpleGains[$0] } ?? GraphicEQ.flat }
+
+    func setSimpleGain(_ index: Int, _ db: Double) {
+        guard let uid = deviceUID, GraphicEQ.frequencies.indices.contains(index) else { return }
+        var gains = simpleGains
+        gains[index] = min(max((db * 2).rounded() / 2, GraphicEQ.gainRange.lowerBound), GraphicEQ.gainRange.upperBound)
+        library.simpleGains[uid] = gains
+        applyToAudio()
+        scheduleSave()
+    }
+
+    func applyQuickPreset(_ gains: [Double]) {
+        guard let uid = deviceUID else { return }
+        library.simpleGains[uid] = gains
+        applyToAudio()
+        scheduleSave()
+    }
+
+    /// The bands that play now: Simple gains or the Advanced preset.
+    var activePreset: EQPreset { eqMode == .simple ? GraphicEQ.preset(gains: simpleGains) : preset }
+
+    // MARK: Output devices
+
+    var outputDevices: [OutputDevice] { audio.outputDevices }
+
+    /// Makes a device the macOS default output. Only on a user click; Calmix never changes it by itself.
+    func selectOutput(_ device: OutputDevice) { audio.setDefaultOutput(device) }
+
+    // MARK: Mixer
+
+    /// Apps that play now, plus apps with a changed volume that played in this session.
+    var mixerApps: [MixerApp] {
+        MixerApp.group(audio.playingProcesses).map { g in
+            let v = library.appVolumes[g.appID] ?? AppVolume()
+            return MixerApp(id: g.appID, name: g.name, icon: g.icon, processBundleIDs: g.bundleIDs,
+                            isExcluded: g.bundleIDs.contains { ExclusionRules.isExcluded($0, roots: library.excludedApps) },
+                            volume: v.volume, isMuted: v.isMuted, level: audio.appLevels[g.appID])
+        }
+    }
+
+    func setVolume(_ volume: Double, for appID: String) {
+        var v = library.appVolumes[appID] ?? AppVolume()
+        v.volume = min(max(volume, 0), 1)
+        library.appVolumes[appID] = v
+        audio.appVolumes = library.appVolumes
+        scheduleSave()
+    }
+
+    func setMuted(_ muted: Bool, for appID: String) {
+        var v = library.appVolumes[appID] ?? AppVolume()
+        v.isMuted = muted
+        library.appVolumes[appID] = v
+        audio.appVolumes = library.appVolumes
         scheduleSave()
     }
 
@@ -176,8 +248,10 @@ final class AppModel {
 
     // MARK: Private
 
+    private func applyToAudio() { audio.apply(activePreset) }
+
     private func presetChanged(markDraft: Bool) {
-        audio.apply(preset)
+        applyToAudio()
         if markDraft, let uid = deviceUID { library.drafts[uid] = preset }
         scheduleSave()
     }
@@ -186,7 +260,7 @@ final class AppModel {
         let next = library.preset(forDevice: device.uid)
         preset = next
         selectedBandID = next.bands.first?.id
-        audio.apply(next)
+        applyToAudio()
         showToast("\(device.name) · \(next.name)")
     }
 

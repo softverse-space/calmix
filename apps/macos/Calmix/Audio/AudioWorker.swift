@@ -16,6 +16,8 @@ actor AudioWorker {
     struct Snapshot: Sendable {
         var device: OutputDevice?
         var processes: [AudioProcessInfo]
+        /// Filled only when asked, because it reads every device.
+        var outputDevices: [OutputDevice]?
     }
 
     struct GraphInfo: Sendable {
@@ -32,9 +34,25 @@ actor AudioWorker {
         AudioObjectAddPropertyListenerBlock(CoreAudio.system, &addr, queue) { _, _ in handler() }
     }
 
-    func snapshot() -> Snapshot {
+    func snapshot(includeDevices: Bool) -> Snapshot {
         Snapshot(device: CoreAudio.defaultOutputDevice().flatMap(OutputDevice.init(id:)),
-                 processes: CoreAudio.audioProcesses())
+                 processes: CoreAudio.audioProcesses(),
+                 outputDevices: includeDevices ? Self.outputDevices() : nil)
+    }
+
+    /// Real output devices. Calmix's own aggregate devices are not in the list.
+    private static func outputDevices() -> [OutputDevice] {
+        CoreAudio.array(CoreAudio.system, kAudioHardwarePropertyDevices, of: AudioObjectID.self)
+            .filter { !CoreAudio.array($0, kAudioDevicePropertyStreams, kAudioObjectPropertyScopeOutput, of: AudioStreamID.self).isEmpty }
+            .compactMap(OutputDevice.init(id:))
+            .filter { !$0.uid.hasPrefix("sk.softverse.") && $0.transportType != kAudioDeviceTransportTypeAggregate }
+    }
+
+    /// Changes the macOS default output. Only after a user click.
+    func setDefaultOutput(_ device: OutputDevice) {
+        var id = device.id
+        var addr = CoreAudio.address(kAudioHardwarePropertyDefaultOutputDevice)
+        AudioObjectSetPropertyData(CoreAudio.system, &addr, 0, nil, UInt32(MemoryLayout<AudioObjectID>.size), &id)
     }
 
     var currentGraph: GraphInfo? {

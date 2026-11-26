@@ -26,8 +26,29 @@ public struct CalmixLibrary: Codable, Equatable, Sendable {
     public var isEnabled = true
     public var excludedApps: [String] = ExclusionRules.defaultCallApps
     public var keepEQDuringCalls = false
+    /// Simple or Advanced, per device UID.
+    public var modes: [String: EQMode] = [:]
+    /// Simple mode gains (10 values), per device UID.
+    public var simpleGains: [String: [Double]] = [:]
+    /// Mixer volume per app bundle ID.
+    public var appVolumes: [String: AppVolume] = [:]
 
     public init() {}
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = CalmixLibrary()
+        userPresets = try c.decodeIfPresent([EQPreset].self, forKey: .userPresets) ?? d.userPresets
+        deviceLinks = try c.decodeIfPresent([DeviceLink].self, forKey: .deviceLinks) ?? d.deviceLinks
+        defaultPresetID = try c.decodeIfPresent(UUID.self, forKey: .defaultPresetID) ?? d.defaultPresetID
+        drafts = try c.decodeIfPresent([String: EQPreset].self, forKey: .drafts) ?? d.drafts
+        isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? d.isEnabled
+        excludedApps = try c.decodeIfPresent([String].self, forKey: .excludedApps) ?? d.excludedApps
+        keepEQDuringCalls = try c.decodeIfPresent(Bool.self, forKey: .keepEQDuringCalls) ?? d.keepEQDuringCalls
+        modes = try c.decodeIfPresent([String: EQMode].self, forKey: .modes) ?? d.modes
+        simpleGains = try c.decodeIfPresent([String: [Double]].self, forKey: .simpleGains) ?? d.simpleGains
+        appVolumes = try c.decodeIfPresent([String: AppVolume].self, forKey: .appVolumes) ?? d.appVolumes
+    }
 
     public var allPresets: [EQPreset] { EQPreset.builtIn + userPresets }
 

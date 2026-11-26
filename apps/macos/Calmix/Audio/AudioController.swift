@@ -26,6 +26,12 @@ final class AudioController {
     private(set) var latencyMilliseconds: Double?
     /// Apps that play audio now (for the mixer list). Calmix itself is not in the list.
     private(set) var playingProcesses: [AudioProcessInfo] = []
+    /// Real output devices for the device menu in the header.
+    private(set) var outputDevices: [OutputDevice] = []
+    /// Peak level 0…1 per app bundle ID, for apps with an own tap.
+    private(set) var appLevels: [String: Float] = [:]
+    /// Mixer volumes per app bundle ID.
+    var appVolumes: [String: AppVolume] = [:] { didSet { reconcile() } }
 
     var isEnabled = true { didSet { reconcile() } }
     var keepEQDuringCalls = false { didSet { reconcile() } }
@@ -101,6 +107,13 @@ final class AudioController {
         publish()
     }
 
+    func setDefaultOutput(_ device: OutputDevice) {
+        Task {
+            await worker.setDefaultOutput(device)
+            poll()
+        }
+    }
+
     func rebuild(reason: String) {
         log.notice("Rebuild requested: \(reason, privacy: .public)")
         forceRebuild = true
@@ -115,7 +128,7 @@ final class AudioController {
         tick += 1
         let checkRate = tick % 4 == 0
         Task {
-            let snapshot = await worker.snapshot()
+            let snapshot = await worker.snapshot(includeDevices: checkRate || outputDevices.isEmpty)
             var rateChanged = false
             if checkRate, let graph, let rate = await worker.sampleRate(of: graph.device), rate > 0, rate != graph.sampleRate {
                 rateChanged = true
@@ -128,6 +141,7 @@ final class AudioController {
     private func handle(_ snapshot: AudioWorker.Snapshot, rateChanged: Bool) {
         if status == .notResponding { status = .starting; forceRebuild = true }
         processes = snapshot.processes
+        if let devices = snapshot.outputDevices, devices != outputDevices { outputDevices = devices }
         let me = getpid()
         playingProcesses = processes.filter { $0.isRunningOutput && $0.pid != me && !$0.bundleID.isEmpty }
 
