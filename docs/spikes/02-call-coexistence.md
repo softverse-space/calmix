@@ -45,3 +45,15 @@ Findings:
 6. **Two spike instances at the same time hang** (a second instance did not exit). Calmix must be a single instance. Each instance's own output also appears as a process that the other global tap captures.
 
 Still open: owner feedback on Teams call quality (clear audio, the other side hears normally, no device prompt in Teams), AirPods/HFP test, Zoom and FaceTime.
+
+## Incident: coreaudiod stopped answering (2026-11-27, about 00:07)
+
+- The owner's spike instance ran for about 35 minutes with `--call-guard`. It then ignored `SIGINT`.
+- At 00:07–00:08 macOS logged crashes of `MediaRemoteUIService` (in an IOProc, `HeadTracker::UpdateCurrentPose`) and `avconferenced` (XPC timeout).
+- After that, every new Core Audio client hung in `HALSystem::CheckOutInstance` → `HALC_ProxySystem` (`mach_msg` to `coreaudiod` without a reply). The first Calmix build hung in `AudioObjectAddPropertyListenerBlock` on the main thread.
+- Recovery: `sudo killall coreaudiod`.
+- The cause is not known. It can be the spike (frequent tap rebuilds) or a macOS problem.
+
+Consequences for the app:
+1. Never call Core Audio on the main thread without protection. A hung `coreaudiod` must not freeze the menu-bar UI. Move the graph and property calls to a dedicated serial queue and show "Audio system does not respond" after a timeout.
+2. Log each tap rebuild with a counter, so that a long-run test can find a link between rebuilds and the hang.

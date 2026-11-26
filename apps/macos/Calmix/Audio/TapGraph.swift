@@ -1,0 +1,114 @@
+import AudioToolbox
+import CoreAudio
+import Foundation
+
+/// One running audio path: global process tap → private aggregate device → IOProc → real output device.
+/// Created and destroyed on the main thread (ADR-0003). See docs/spikes/01-tap-passthrough.md.
+@MainActor
+final class TapGraph {
+    let device: OutputDevice
+    let excludedBundleIDs: [String]
+    private(set) var sampleRate: Double = 48_000
+    private var tapID = AudioObjectID(kAudioObjectUnknown)
+    private var aggregateID = AudioObjectID(kAudioObjectUnknown)
+    private var procID: AudioDeviceIOProcID?
+
+    /// IO buffer size. 128 frames ≈ 8 ms added latency (spike 1). Bluetooth gets more.
+    private var bufferFrames: UInt32 { device.isBluetooth ? 512 : 128 }
+
+    init(device: OutputDevice, excludedBundleIDs: [String], engine: RealtimeEngine) throws {
+        self.device = device
+        self.excludedBundleIDs = excludedBundleIDs
+        do {
+            try build(engine: engine)
+        } catch {
+            destroy()
+            throw error
+        }
+    }
+
+    private func build(engine: RealtimeEngine) throws {
+        // 1. Tap: every process except Calmix and the excluded apps. Audio of tapped processes is muted
+        //    only while Calmix reads the tap, so a crash or quit gives the sound back at once.
+        let me = try CoreAudio.processObject(pid: getpid())
+        let description = CATapDescription(stereoGlobalTapButExcludeProcesses: [me])
+        description.uuid = UUID()
+        description.name = "Calmix"
+        description.muteBehavior = .mutedWhenTapped
+        description.isPrivate = true
+        description.bundleIDs = excludedBundleIDs
+        var tap = AudioObjectID(kAudioObjectUnknown)
+        try CoreAudio.check(AudioHardwareCreateProcessTap(description, &tap), "create process tap")
+        tapID = tap
+
+        // 2. Private aggregate device. The real device is the clock. Other apps cannot see it.
+        let aggregate: [String: Any] = [
+            kAudioAggregateDeviceNameKey: "Calmix",
+            kAudioAggregateDeviceUIDKey: "sk.softverse.Calmix.aggregate.\(UUID().uuidString)",
+            kAudioAggregateDeviceMainSubDeviceKey: device.uid,
+            kAudioAggregateDeviceIsPrivateKey: true,
+            kAudioAggregateDeviceIsStackedKey: false,
+            kAudioAggregateDeviceTapAutoStartKey: true,
+            kAudioAggregateDeviceSubDeviceListKey: [[kAudioSubDeviceUIDKey: device.uid]],
+            kAudioAggregateDeviceTapListKey: [[kAudioSubTapDriftCompensationKey: true,
+                                               kAudioSubTapUIDKey: description.uuid.uuidString]],
+        ]
+        var aggregateDevice = AudioObjectID(kAudioObjectUnknown)
+        try CoreAudio.check(AudioHardwareCreateAggregateDevice(aggregate as CFDictionary, &aggregateDevice),
+                            "create aggregate device")
+        aggregateID = aggregateDevice
+        sampleRate = (try? CoreAudio.value(aggregateDevice, kAudioDevicePropertyNominalSampleRate,
+                                           initial: Float64(device.sampleRate))) ?? device.sampleRate
+
+        var frames = bufferFrames
+        var addr = CoreAudio.address(kAudioDevicePropertyBufferFrameSize)
+        AudioObjectSetPropertyData(aggregateDevice, &addr, 0, nil, UInt32(MemoryLayout<UInt32>.size), &frames)
+
+        // 3. IOProc. The device's own input streams come first in the aggregate input; the tap follows.
+        engine.prepareForNewGraph(tapBufferIndex: device.inputStreamCount)
+        var proc: AudioDeviceIOProcID?
+        try CoreAudio.check(AudioDeviceCreateIOProcIDWithBlock(&proc, aggregateDevice, nil, Self.ioBlock(engine)),
+                            "create IOProc")
+        procID = proc
+        if device.inputStreamCount > 0, let proc {
+            switchOffDeviceInputs(aggregate: aggregateDevice, proc: proc)
+        }
+        try CoreAudio.check(AudioDeviceStart(aggregateDevice, proc), "start aggregate device")
+    }
+
+    /// The IO block is created outside the main actor. A closure inside a `@MainActor` method
+    /// inherits the isolation, and Swift 6 traps on the IO thread (spike 1).
+    nonisolated private static func ioBlock(_ engine: RealtimeEngine) -> AudioDeviceIOBlock {
+        { _, inData, inTime, outData, outTime in engine.process(inData, inTime, outData, outTime) }
+    }
+
+    /// A USB DAC or headset can have a microphone. Calmix never opens a microphone (ADR-0004).
+    private func switchOffDeviceInputs(aggregate: AudioObjectID, proc: AudioDeviceIOProcID) {
+        let total = CoreAudio.array(aggregate, kAudioDevicePropertyStreams, kAudioObjectPropertyScopeInput,
+                                    of: AudioStreamID.self).count
+        guard total > 0 else { return }
+        let offset = MemoryLayout<AudioHardwareIOProcStreamUsage>.offset(of: \.mStreamIsOn) ?? 12
+        let size = offset + MemoryLayout<UInt32>.size * total
+        let raw = UnsafeMutableRawPointer.allocate(byteCount: size, alignment: 8)
+        defer { raw.deallocate() }
+        let usage = raw.bindMemory(to: AudioHardwareIOProcStreamUsage.self, capacity: 1)
+        usage.pointee.mIOProc = unsafeBitCast(proc, to: UnsafeMutableRawPointer.self)
+        usage.pointee.mNumberStreams = UInt32(total)
+        let flags = (raw + offset).bindMemory(to: UInt32.self, capacity: total)
+        for i in 0..<total { flags[i] = i < device.inputStreamCount ? 0 : 1 }
+        var addr = CoreAudio.address(kAudioDevicePropertyIOProcStreamUsage, kAudioObjectPropertyScopeInput)
+        AudioObjectSetPropertyData(aggregate, &addr, 0, nil, UInt32(size), raw)
+    }
+
+    func destroy() {
+        if aggregateID != kAudioObjectUnknown, let procID {
+            AudioDeviceStop(aggregateID, procID)
+            AudioDeviceDestroyIOProcID(aggregateID, procID)
+        }
+        procID = nil
+        if aggregateID != kAudioObjectUnknown { AudioHardwareDestroyAggregateDevice(aggregateID) }
+        aggregateID = AudioObjectID(kAudioObjectUnknown)
+        if tapID != kAudioObjectUnknown { AudioHardwareDestroyProcessTap(tapID) }
+        tapID = AudioObjectID(kAudioObjectUnknown)
+    }
+}

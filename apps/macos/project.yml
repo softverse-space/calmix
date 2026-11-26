@@ -1,0 +1,59 @@
+name: Calmix
+options:
+  bundleIdPrefix: sk.softverse
+  developmentLanguage: en
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+  groupSortPosition: top
+configFiles:
+  Debug: Config/App.xcconfig
+  Release: Config/App.xcconfig
+packages:
+  CalmixCore:
+    path: CalmixCore
+targets:
+  Calmix:
+    type: application
+    platform: macOS
+    sources:
+      - path: Calmix
+    dependencies:
+      - package: CalmixCore
+        product: CalmixCore
+    info:
+      path: Calmix/Info.plist
+      properties:
+        CFBundleDisplayName: Calmix
+        CFBundleName: Calmix
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.music
+        NSAudioCaptureUsageDescription: Calmix processes the sound of your apps with the equalizer. The audio never leaves this Mac.
+        NSHumanReadableCopyright: © 2026 Softverse, spol. s r. o.
+    settings:
+      base:
+        PRODUCT_NAME: Calmix
+        PRODUCT_BUNDLE_IDENTIFIER: sk.softverse.Calmix
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+        ENABLE_HARDENED_RUNTIME: YES
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        GENERATE_INFOPLIST_FILE: NO
+        DEAD_CODE_STRIPPING: YES
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+      configs:
+        Release:
+          SWIFT_OPTIMIZATION_LEVEL: -O
+schemes:
+  Calmix:
+    build:
+      targets:
+        Calmix: all
+    run:
+      config: Debug
+    test:
+      config: Debug
