@@ -30,6 +30,10 @@ final class RealtimeEngine: @unchecked Sendable {
     // IO → main
     let callbackCount = Atomic<UInt64>(0)
     let consecutiveSilentCallbacks = Atomic<UInt64>(0)
+    /// True after the first non-zero sample since the graph started.
+    let hasSignal = Atomic<Bool>(false)
+    /// Probe mode: read the taps, write silence. The probe tap does not mute apps (see ADR-0014).
+    let outputMuted = Atomic<Bool>(false)
     private let peakBits = Atomic<UInt32>(0)
     private let delayFrames = Atomic<Int64>(-1)
     private let spectrum = UnsafeMutablePointer<Float>.allocate(capacity: spectrumCapacity)
@@ -89,6 +93,7 @@ final class RealtimeEngine: @unchecked Sendable {
         tapPeaks.update(repeating: 0, count: Self.maxTaps)
         state.update(repeating: 0, count: Self.maxBands * 4)
         consecutiveSilentCallbacks.store(0, ordering: .relaxed)
+        hasSignal.store(false, ordering: .relaxed)
     }
 
     func takePeak() -> Float { Float(bitPattern: peakBits.exchange(0, ordering: .relaxed)) }
@@ -173,6 +178,14 @@ final class RealtimeEngine: @unchecked Sendable {
             if tapPeak > tapPeaks[t] { tapPeaks[t] = tapPeak }
         }
 
+        if signal {
+            consecutiveSilentCallbacks.store(0, ordering: .relaxed)
+            if !hasSignal.load(ordering: .relaxed) { hasSignal.store(true, ordering: .relaxed) }
+        } else {
+            consecutiveSilentCallbacks.add(1, ordering: .relaxed)
+        }
+        if outputMuted.load(ordering: .relaxed) { return }
+
         let visualize = visualizationEnabled.load(ordering: .relaxed)
         var write = spectrumWrite.load(ordering: .relaxed)
         var peak: Float = 0
@@ -211,11 +224,6 @@ final class RealtimeEngine: @unchecked Sendable {
         }
         if visualize { spectrumWrite.store(write, ordering: .releasing) }
 
-        if signal {
-            consecutiveSilentCallbacks.store(0, ordering: .relaxed)
-        } else {
-            consecutiveSilentCallbacks.add(1, ordering: .relaxed)
-        }
         var current = peakBits.load(ordering: .relaxed)
         while peak > Float(bitPattern: current) {
             let (done, original) = peakBits.compareExchange(expected: current, desired: peak.bitPattern, ordering: .relaxed)

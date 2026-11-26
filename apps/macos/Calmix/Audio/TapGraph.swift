@@ -10,6 +10,8 @@ final class TapGraph {
     let excludedBundleIDs: [String]
     /// Per-app taps, in aggregate order after the global tap. Each entry lists the app's exact bundle IDs.
     let appTaps: [[String]]
+    /// Probe: the tap does not mute apps and the IOProc writes silence. Used to test the permission safely.
+    let isProbe: Bool
     private(set) var sampleRate: Double = 48_000
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var appTapIDs: [AudioObjectID] = []
@@ -19,10 +21,12 @@ final class TapGraph {
     /// IO buffer size. 128 frames ≈ 8 ms added latency (spike 1). Bluetooth gets more.
     private var bufferFrames: UInt32 { device.isBluetooth ? 512 : 128 }
 
-    init(device: OutputDevice, excludedBundleIDs: [String], appTaps: [[String]], engine: RealtimeEngine) throws {
+    init(device: OutputDevice, excludedBundleIDs: [String], appTaps: [[String]], probe: Bool = false,
+         engine: RealtimeEngine) throws {
         self.device = device
         self.excludedBundleIDs = excludedBundleIDs
-        self.appTaps = Array(appTaps.prefix(RealtimeEngine.maxTaps - 1))
+        self.appTaps = probe ? [] : Array(appTaps.prefix(RealtimeEngine.maxTaps - 1))
+        isProbe = probe
         do {
             try build(engine: engine)
         } catch {
@@ -38,7 +42,7 @@ final class TapGraph {
         let description = CATapDescription(stereoGlobalTapButExcludeProcesses: [me])
         description.uuid = UUID()
         description.name = "Calmix"
-        description.muteBehavior = .mutedWhenTapped
+        description.muteBehavior = isProbe ? .unmuted : .mutedWhenTapped
         description.isPrivate = true
         // Apps with an own tap are not in the global tap.
         description.bundleIDs = excludedBundleIDs + appTaps.flatMap { $0 }
@@ -88,6 +92,7 @@ final class TapGraph {
 
         // 3. IOProc. The device's own input streams come first in the aggregate input; the tap follows.
         engine.prepareForNewGraph(tapBufferIndex: device.inputStreamCount, tapCount: tapUIDs.count)
+        engine.outputMuted.store(isProbe, ordering: .relaxed)
         var proc: AudioDeviceIOProcID?
         try CoreAudio.check(AudioDeviceCreateIOProcIDWithBlock(&proc, aggregateDevice, nil, Self.ioBlock(engine)),
                             "create IOProc")

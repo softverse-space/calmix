@@ -25,6 +25,17 @@ struct StatusBanner: View {
                    detail: Text("Sound plays without Calmix. If it stays like this, run “sudo killall coreaudiod” in Terminal.")) {
                 EmptyView()
             }
+        case .noPermission:
+            banner(icon: "lock.fill", tint: Theme.orange, background: Theme.orange.opacity(0.12),
+                   title: Text("Calmix gets no sound"),
+                   detail: Text("Sound plays without the EQ. Allow Calmix in System Settings → Privacy & Security → Screen & System Audio Recording.")) {
+                Button {
+                    if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture") {
+                        NSWorkspace.shared.open(url)
+                    }
+                } label: { Text("Open Settings") }
+                    .buttonStyle(QuietButtonStyle())
+            }
         case .noDevice:
             banner(icon: "speaker.slash.fill", tint: Theme.label3, background: Theme.fill1,
                    title: Text("No output device"), detail: Text("Connect speakers or headphones.")) {

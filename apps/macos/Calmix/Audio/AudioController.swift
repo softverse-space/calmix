@@ -19,6 +19,9 @@ final class AudioController {
         case failed(String)
         /// `coreaudiod` does not answer. Sound plays without Calmix.
         case notResponding
+        /// The tap gets no sound while apps play. Most likely the System Audio Recording permission is missing.
+        /// Calmix runs a probe that does not mute apps, so sound plays without the EQ.
+        case noPermission
     }
 
     private(set) var status: Status = .starting
@@ -62,6 +65,9 @@ final class AudioController {
     @ObservationIgnored private var reconcileStarted: Date?
     @ObservationIgnored private var reconcileAgain = false
     @ObservationIgnored private var rebuildCount = 0
+    /// Probe mode (ADR-0014): set when the real graph gets no sound while apps play.
+    @ObservationIgnored private var probeMode = false
+    @ObservationIgnored private var graphStartedAt: Date?
     @ObservationIgnored private let log = Logger(subsystem: "sk.softverse.Calmix", category: "audio")
 
     /// Time without call input before the EQ comes back (spike 2).
@@ -223,15 +229,20 @@ final class AudioController {
         let appIDs = Array(appOrder.filter { !ExclusionRules.isExcluded($0, roots: excludedApps) }
             .prefix(RealtimeEngine.maxTaps - 1))
         let appTaps = appIDs.map { (knownApps[$0] ?? []).filter { !ExclusionRules.isExcluded($0, roots: excludedApps) }.sorted() }
-        if !forceRebuild, let graph, graph.device.uid == device.uid, graph.excluded == exclusions, graph.appTaps == appTaps {
-            if status != .running { status = .running }
+        let wantedTaps = probeMode ? [] : appTaps
+        if !forceRebuild, let graph, graph.device.uid == device.uid, graph.excluded == exclusions,
+           graph.appTaps == wantedTaps, graph.isProbe == probeMode {
+            let wanted: Status = probeMode && probeLooksDenied ? .noPermission : .running
+            if status != wanted { status = wanted }
             return
         }
         forceRebuild = false
         rebuildCount += 1
         do {
-            graph = try await worker.start(device: device, excluded: exclusions, appTaps: appTaps, engine: engine)
-            graphAppIDs = appIDs
+            graph = try await worker.start(device: device, excluded: exclusions, appTaps: wantedTaps, probe: probeMode,
+                                           engine: engine)
+            graphStartedAt = Date()
+            graphAppIDs = probeMode ? [] : appIDs
             publish()
             status = .running
             log.notice("Running on \(device.name, privacy: .public), \(exclusions.count) exclusions, \(appTaps.count) app taps, build \(self.rebuildCount)")
@@ -246,6 +257,7 @@ final class AudioController {
         guard graph != nil else { return }
         graph = nil
         graphAppIDs = []
+        graphStartedAt = nil
         await worker.stop()
     }
 
@@ -289,16 +301,50 @@ final class AudioController {
         }
     }
 
-    /// A tap can deliver only silence after a long uptime (risk R1). Rebuild when apps play but the tap is silent.
+    /// True when an app that Calmix taps plays sound now.
+    private var tappedAppPlays: Bool {
+        let me = getpid()
+        return processes.contains {
+            $0.isRunningOutput && $0.pid != me && !$0.bundleID.isEmpty && !ExclusionRules.isExcluded($0.bundleID, roots: excludedApps)
+        }
+    }
+
+    /// The probe got no sound for 3 s while apps play.
+    private var probeLooksDenied: Bool {
+        guard let graph, graph.isProbe, let start = graphStartedAt else { return false }
+        return Date().timeIntervalSince(start) > 3 && !engine.hasSignal.load(ordering: .relaxed) && tappedAppPlays
+    }
+
+    /// Two jobs:
+    /// 1. Permission (ADR-0014). The real graph mutes the apps it taps. Without the permission the tap gets
+    ///    only zeros, so the user would hear nothing. When the real graph never gets sound while apps play,
+    ///    switch to the probe, which does not mute. When the probe gets sound, go back to the real graph.
+    /// 2. A tap can deliver only silence after a long uptime (risk R1). Rebuild when it had sound and then stops.
     private func watchdog() {
-        guard let graph else { return }
+        guard let graph, let start = graphStartedAt else { return }
+        let hadSignal = engine.hasSignal.load(ordering: .relaxed)
+        if graph.isProbe {
+            if hadSignal {
+                log.notice("Probe got sound. Back to the real graph.")
+                probeMode = false
+                forceRebuild = true
+            } else if probeLooksDenied, status != .noPermission {
+                log.notice("Probe gets no sound while apps play: permission probably missing")
+                status = .noPermission
+            }
+            return
+        }
+        if !hadSignal {
+            if Date().timeIntervalSince(start) > 3, tappedAppPlays {
+                log.notice("Real graph got no sound in 3 s while apps play. Switch to the probe.")
+                probeMode = true
+                forceRebuild = true
+            }
+            return
+        }
         let callbacksPerSecond = graph.sampleRate / 128
         guard Double(engine.consecutiveSilentCallbacks.load(ordering: .relaxed)) > callbacksPerSecond * 3 else { return }
-        let me = getpid()
-        let tappedPlaying = processes.contains {
-            $0.isRunningOutput && $0.pid != me && !ExclusionRules.isExcluded($0.bundleID, roots: excludedApps)
-        }
-        guard tappedPlaying, Date().timeIntervalSince(lastWatchdogRebuild) > 10 else { return }
+        guard tappedAppPlays, Date().timeIntervalSince(lastWatchdogRebuild) > 10 else { return }
         lastWatchdogRebuild = Date()
         log.notice("Watchdog: the tap is silent while apps play")
         forceRebuild = true
