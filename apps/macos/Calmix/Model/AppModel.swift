@@ -2,6 +2,7 @@ import AppKit
 import CalmixCore
 import Foundation
 import Observation
+import UniformTypeIdentifiers
 
 /// UI state and user actions. Keeps the library on disk and the audio controller in sync.
 @MainActor
@@ -208,6 +209,40 @@ final class AppModel {
         preset = library.save(preset, asNewNamed: name)
         if let uid = deviceUID { library.drafts[uid] = nil }
         scheduleSave()
+    }
+
+    /// Imports a headphone correction ("ParametricEQ.txt" from AutoEQ) as a new preset (F12).
+    func importAutoEQ(from url: URL) throws {
+        let text = try String(contentsOf: url, encoding: .utf8)
+        var name = url.deletingPathExtension().lastPathComponent
+        for suffix in [" ParametricEQ", "ParametricEQ"] where name.hasSuffix(suffix) {
+            name = String(name.dropLast(suffix.count)).trimmingCharacters(in: .whitespaces)
+        }
+        if name.isEmpty { name = url.deletingLastPathComponent().lastPathComponent }
+        let imported = try AutoEQImport.preset(from: text, name: name)
+        preset = library.save(imported, asNewNamed: name)
+        selectedBandID = preset.bands.first?.id
+        if let uid = deviceUID { library.drafts[uid] = nil }
+        if eqMode == .simple { eqMode = .advanced }
+        presetChanged(markDraft: false)
+        showToast(String(localized: "Imported “\(name)” · \(imported.bands.count) bands"))
+    }
+
+    func importAutoEQWithPanel() {
+        let panel = NSOpenPanel()
+        panel.title = String(localized: "Import AutoEQ Profile")
+        panel.message = String(localized: "Choose a ParametricEQ.txt file from AutoEQ.")
+        panel.allowedContentTypes = [.plainText]
+        panel.allowsMultipleSelection = false
+        NSApp.activate()
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try importAutoEQ(from: url)
+        } catch AutoEQImport.Failure.tooManyFilters(let count) {
+            showToast(String(localized: "The file has \(count) filters. Calmix supports \(EQPreset.maxBands)."))
+        } catch {
+            showToast(String(localized: "This file is not an AutoEQ ParametricEQ.txt file."))
+        }
     }
 
     func revert() {

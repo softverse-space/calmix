@@ -9,7 +9,8 @@ import Synchronization
 /// The main thread publishes EQ settings through a triple buffer. The IO thread publishes
 /// statistics through atomics and the spectrum through a ring buffer.
 final class RealtimeEngine: @unchecked Sendable {
-    static let maxBands = EQPreset.maxBands
+    /// Biquad stages, not bands: a steep cut filter uses up to 4 stages.
+    static let maxBands = 40
     /// Tap 0 is the global tap. Taps 1… are per-app taps (mixer volume).
     static let maxTaps = 24
     private static let headerSize = 4   // band count, preamp (linear), bypass, tap count

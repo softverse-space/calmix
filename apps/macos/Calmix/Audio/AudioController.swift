@@ -264,8 +264,9 @@ final class AudioController {
     private func publish() {
         guard let preset else { return }
         let rate = graph?.sampleRate ?? device?.sampleRate ?? 48_000
-        let bands = Array(preset.bands.filter(\.isEnabled).prefix(RealtimeEngine.maxBands))
-        let coefficients = bands.map { BiquadCoefficients(band: $0, sampleRate: rate) }
+        let bands = preset.bands.filter(\.isEnabled)
+        let coefficients = Array(bands.flatMap { BiquadCoefficients.stages(for: $0, sampleRate: rate) }
+            .prefix(RealtimeEngine.maxBands))
         let preamp = preset.preamp + EQResponse.automaticHeadroom(bands: bands, sampleRate: rate)
         let tapGains = [1.0] + graphAppIDs.map { (appVolumes[$0] ?? AppVolume()).gain }
         engine.publish(coefficients: coefficients, preampDB: preamp, bypass: false, tapGains: tapGains)

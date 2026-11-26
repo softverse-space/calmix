@@ -41,6 +41,13 @@ public struct EQBand: Codable, Hashable, Identifiable, Sendable {
     public var gain: Double        // dB, ignored for cut filters
     public var q: Double
     public var isEnabled: Bool
+    /// Cut filters only: number of 12 dB/oct stages (1…4 = 12, 24, 36, 48 dB/oct).
+    public var cutStages: Int
+
+    public static let cutStageRange = 1...4
+
+    /// Slope of a cut filter in dB per octave.
+    public var cutSlope: Int { cutStages * 12 }
 
     public init(id: UUID = UUID(), type: FilterType = .bell, frequency: Double, gain: Double = 0,
                 q: Double = 1, isEnabled: Bool = true) {
@@ -50,6 +57,27 @@ public struct EQBand: Codable, Hashable, Identifiable, Sendable {
         self.gain = gain
         self.q = q
         self.isEnabled = isEnabled
+        self.cutStages = 1
+    }
+
+    public init(id: UUID = UUID(), type: FilterType, frequency: Double, gain: Double = 0, q: Double = 1,
+                isEnabled: Bool = true, cutStages: Int) {
+        self.init(id: id, type: type, frequency: frequency, gain: gain, q: q, isEnabled: isEnabled)
+        self.cutStages = min(max(cutStages, Self.cutStageRange.lowerBound), Self.cutStageRange.upperBound)
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, type, frequency, gain, q, isEnabled, cutStages }
+
+    /// Libraries saved before `cutStages` existed still load.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        type = try c.decode(FilterType.self, forKey: .type)
+        frequency = try c.decode(Double.self, forKey: .frequency)
+        gain = try c.decodeIfPresent(Double.self, forKey: .gain) ?? 0
+        q = try c.decodeIfPresent(Double.self, forKey: .q) ?? 1
+        isEnabled = try c.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
+        cutStages = try c.decodeIfPresent(Int.self, forKey: .cutStages) ?? 1
     }
 
     public static let frequencyRange = 20.0...20_000.0
@@ -62,6 +90,7 @@ public struct EQBand: Codable, Hashable, Identifiable, Sendable {
         b.frequency = min(max(frequency, Self.frequencyRange.lowerBound), Self.frequencyRange.upperBound)
         b.gain = min(max(gain, Self.gainRange.lowerBound), Self.gainRange.upperBound)
         b.q = min(max(q, Self.qRange.lowerBound), Self.qRange.upperBound)
+        b.cutStages = min(max(cutStages, Self.cutStageRange.lowerBound), Self.cutStageRange.upperBound)
         return b
     }
 }

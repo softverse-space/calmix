@@ -41,6 +41,16 @@
         }
       }
     },
+    "%lld dB/oct": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld dB/okt"
+          }
+        }
+      }
+    },
     "%lld percent": {
       "localizations": {
         "sk": {
@@ -271,6 +281,16 @@
         }
       }
     },
+    "Butterworth": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Butterworth"
+          }
+        }
+      }
+    },
     "By default, Calmix pauses the EQ while an app uses the microphone. Call apps are never processed.": {
       "localizations": {
         "sk": {
@@ -307,6 +327,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ekvalizér Calmix"
+          }
+        }
+      }
+    },
+    "Calmix gets no sound": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calmix nedostáva zvuk"
           }
         }
       }
@@ -367,6 +397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zrušiť"
+          }
+        }
+      }
+    },
+    "Choose a ParametricEQ.txt file from AutoEQ.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vyberte súbor ParametricEQ.txt z AutoEQ."
           }
         }
       }
@@ -621,6 +661,46 @@
         }
       }
     },
+    "How fast the filter removes sound past the frequency: 12, 24, 36 or 48 dB per octave.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ako rýchlo filter odstraňuje zvuk za frekvenciou: 12, 24, 36 alebo 48 dB na oktávu."
+          }
+        }
+      }
+    },
+    "Import AutoEQ Profile": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importovať profil AutoEQ"
+          }
+        }
+      }
+    },
+    "Import AutoEQ Profile…": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importovať profil AutoEQ…"
+          }
+        }
+      }
+    },
+    "Imported “%@” · %lld bands": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importované „%@“ · pásma: %lld"
+          }
+        }
+      }
+    },
     "In call · EQ off": {
       "localizations": {
         "sk": {
@@ -817,6 +897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otvoriť Calmix po prihlásení"
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvoriť nastavenia"
           }
         }
       }
@@ -1141,6 +1231,16 @@
         }
       }
     },
+    "Slope": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strmosť"
+          }
+        }
+      }
+    },
     "Slope (Q)": {
       "localizations": {
         "sk": {
@@ -1167,6 +1267,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zvuk hrá bez Calmixu. Ak to tak zostane, spustite v Termináli „sudo killall coreaudiod“."
+          }
+        }
+      }
+    },
+    "Sound plays without the EQ. Allow Calmix in System Settings → Privacy & Security → Screen & System Audio Recording.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk hrá bez ekvalizéra. Povoľte Calmix v Nastaveniach systému → Súkromie a bezpečnosť → Nahrávanie obrazovky a systémového zvuku."
+          }
+        }
+      }
+    },
+    "Steep cut filters use a fixed Butterworth shape. Resonance works only at 12 dB/oct.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strmé filtre majú pevný tvar Butterworth. Rezonancia funguje len pri 12 dB/okt."
+          }
+        }
+      }
+    },
+    "The file has %lld filters. Calmix supports %lld.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Súbor má %lld filtrov. Calmix podporuje %lld."
+          }
+        }
+      }
+    },
+    "This file is not an AutoEQ ParametricEQ.txt file.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tento súbor nie je súbor ParametricEQ.txt z AutoEQ."
           }
         }
       }
@@ -1406,7 +1546,7 @@
         "sk": {
           "stringUnit": {
             "state": "translated",
-            "value": "strmá"
+            "value": "strmý"
           }
         }
       }

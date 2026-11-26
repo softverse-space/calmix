@@ -99,14 +99,27 @@ struct BandInspector: View {
                          onStep: { s in update { $0.gain += 0.5 * Double(s) } },
                          onCommit: { t in if let v = Self.parse(t, allowKilo: false) { update { $0.gain = v } } })
             } else {
-                ValueBox(title: "Gain", value: String(localized: "n/a"), hint: String(localized: "only removes"), isAvailable: false)
-                    .help(Text("n/a — cut filters only remove"))
+                // Cut filters have no gain. The second box sets the slope (12–48 dB/oct).
+                ValueBox(title: "Slope", value: String(localized: "\(band.cutSlope) dB/oct"),
+                         hint: band.cutStages > 1 ? String(localized: "steep") : nil,
+                         editText: String(band.cutSlope),
+                         onScrub: { d in update { $0.cutStages = min(max(1 + Int((Double($0.cutStages - 1) * 30 + d) / 30), 1), 4) } },
+                         onStep: { s in update { $0.cutStages = min(max($0.cutStages + s, 1), 4) } },
+                         onCommit: { t in
+                             if let v = Self.parse(t, allowKilo: false) { update { $0.cutStages = min(max(Int((v / 12).rounded()), 1), 4) } }
+                         })
+                    .help(Text("How fast the filter removes sound past the frequency: 12, 24, 36 or 48 dB per octave."))
             }
+            if !band.type.hasGain, band.cutStages > 1 {
+                ValueBox(title: info.qTitle, value: "—", hint: String(localized: "Butterworth"), isAvailable: false)
+                    .help(Text("Steep cut filters use a fixed Butterworth shape. Resonance works only at 12 dB/oct."))
+            } else {
             ValueBox(title: info.qTitle, value: Format.q(band.q), hint: String(localized: info.qHint(band.q)),
                      editText: Format.q(band.q),
                      onScrub: { d in update { $0.q *= exp(d * 0.01) } },
                      onStep: { s in update { $0.q *= pow(1.12, Double(s)) } },
                      onCommit: { t in if let v = Self.parse(t, allowKilo: false) { update { $0.q = v } } })
+            }
         }
     }
 

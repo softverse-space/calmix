@@ -95,6 +95,7 @@ struct PresetBar: View {
                 newName = model.preset.name
                 askName = true
             },
+            .item(String(localized: "Import AutoEQ Profile…")) { model.importAutoEQWithPanel() },
             .item(String(localized: "Revert Changes"), enabled: model.hasUnsavedChanges) { model.revert() },
             .item(String(localized: "Delete Preset"), enabled: !model.preset.isBuiltIn) { model.deleteCurrentPreset() },
         ]

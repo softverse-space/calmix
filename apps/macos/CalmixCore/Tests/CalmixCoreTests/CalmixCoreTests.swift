@@ -129,3 +129,45 @@ import Testing
         _ = first
     }
 }
+
+@Suite struct CutSlopeTests {
+    @Test func steeperCutRemovesMore() {
+        let one = EQBand(type: .lowCut, frequency: 1_000, q: 0.7071, cutStages: 1)
+        let four = EQBand(type: .lowCut, frequency: 1_000, q: 0.7071, cutStages: 4)
+        let at500One = EQResponse.magnitudeDB(bands: [one], at: [500])[0]
+        let at500Four = EQResponse.magnitudeDB(bands: [four], at: [500])[0]
+        #expect(abs(at500One + 12.3) < 1)        // 12 dB/oct, one octave below: about −12 dB
+        #expect(abs(at500Four + 48) < 2)         // 48 dB/oct: about −48 dB
+        #expect(abs(EQResponse.magnitudeDB(bands: [four], at: [1_000])[0] + 3.01) < 0.1)  // Butterworth: −3 dB at fc
+        #expect(BiquadCoefficients.stages(for: four, sampleRate: 48_000).count == 4)
+    }
+
+    @Test func oldLibrariesWithoutCutStagesStillLoad() throws {
+        let json = #"{"id":"00000000-0000-0000-0000-000000000001","type":"bell","frequency":100,"gain":2,"q":1,"isEnabled":true}"#
+        let band = try JSONDecoder().decode(EQBand.self, from: Data(json.utf8))
+        #expect(band.cutStages == 1)
+    }
+}
+
+@Suite struct AutoEQTests {
+    @Test func parsesParametricEQText() throws {
+        let text = """
+        Preamp: -6.2 dB
+        Filter 1: ON LSC Fc 105 Hz Gain 2.6 dB Q 0.70
+        Filter 2: ON PK Fc 180 Hz Gain -3.1 dB Q 0.53
+        Filter 3: OFF PK Fc 3000 Hz Gain 1.0 dB Q 2.00
+        Filter 4: ON HSC Fc 10000 Hz Gain -2.4 dB Q 0.70
+        Filter 5: ON HP Fc 20 Hz
+        """
+        let p = try AutoEQImport.preset(from: text, name: "HD 650")
+        #expect(p.preamp == -6.2)
+        #expect(p.bands.map(\.type) == [.lowShelf, .bell, .bell, .highShelf, .lowCut])
+        #expect(p.bands[1].gain == -3.1 && p.bands[1].q == 0.53)
+        #expect(p.bands[2].isEnabled == false)
+        #expect(p.bands[0].frequency == 105)
+    }
+
+    @Test func rejectsTextWithoutFilters() {
+        #expect(throws: AutoEQImport.Failure.noFilters) { try AutoEQImport.preset(from: "hello", name: "x") }
+    }
+}

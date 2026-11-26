@@ -53,6 +53,21 @@ public struct BiquadCoefficients: Hashable, Sendable {
         self.init(b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0)
     }
 
+    /// All biquad stages of a band. A cut filter with more than one stage is a Butterworth cascade
+    /// (order 2n, Q_k = 1 / (2 cos((2k − 1)π / 4n))). The band's Q is used only for a single stage.
+    public static func stages(for band: EQBand, sampleRate: Double) -> [BiquadCoefficients] {
+        let band = band.clamped()
+        guard band.isEnabled else { return [] }
+        guard !band.type.hasGain, band.cutStages > 1 else { return [BiquadCoefficients(band: band, sampleRate: sampleRate)] }
+        let n = Double(band.cutStages)
+        return (1...band.cutStages).map { k in
+            var stage = band
+            stage.cutStages = 1
+            stage.q = 1 / (2 * cos((2 * Double(k) - 1) * Double.pi / (4 * n)))
+            return BiquadCoefficients(band: stage, sampleRate: sampleRate)
+        }
+    }
+
     /// Magnitude response in dB at a frequency.
     public func magnitudeDB(at frequency: Double, sampleRate: Double) -> Double {
         let w = 2 * Double.pi * frequency / sampleRate
@@ -74,7 +89,7 @@ public enum EQResponse {
     }
 
     public static func magnitudeDB(bands: [EQBand], at frequencies: [Double], sampleRate: Double = 48_000) -> [Double] {
-        let coefficients = bands.filter(\.isEnabled).map { BiquadCoefficients(band: $0, sampleRate: sampleRate) }
+        let coefficients = bands.flatMap { BiquadCoefficients.stages(for: $0, sampleRate: sampleRate) }
         return frequencies.map { f in coefficients.reduce(0) { $0 + $1.magnitudeDB(at: f, sampleRate: sampleRate) } }
     }
 
