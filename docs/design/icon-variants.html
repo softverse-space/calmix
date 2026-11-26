@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calmix Icon Variants</title>
+<style>
+/* Self-contained. No viewport units and no page background on html/body: the content sits in a padded card. */
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Helvetica Neue", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --card: #ffffff; --card-2: #f4f4f6; --label: rgba(0,0,0,.86); --label-2: rgba(60,60,67,.7); --label-3: rgba(60,60,67,.45);
+  --sep: rgba(0,0,0,.09); --accent: #007AFF; --green: #1E9E40;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --card: #1f1f24; --card-2: #2a2a30; --label: rgba(255,255,255,.92); --label-2: rgba(235,235,245,.64); --label-3: rgba(235,235,245,.4);
+    --sep: rgba(255,255,255,.1); --accent: #0A84FF; --green: #30D158;
+  }
+}
+:root[data-theme="dark"] {
+  --card: #1f1f24; --card-2: #2a2a30; --label: rgba(255,255,255,.92); --label-2: rgba(235,235,245,.64); --label-3: rgba(235,235,245,.4);
+  --sep: rgba(255,255,255,.1); --accent: #0A84FF; --green: #30D158;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 13px/1.4 var(--font); color: var(--label); -webkit-font-smoothing: antialiased; padding: 16px; }
+.card { max-width: 1040px; margin: 0 auto; background: var(--card); border-radius: 16px; padding: 24px; box-shadow: 0 0 0 .5px var(--sep), 0 10px 30px rgba(0,0,0,.08); }
+h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: -.01em; }
+.lead { margin: 0 0 18px; color: var(--label-2); max-width: 720px; }
+.variant { border-top: .5px solid var(--sep); padding: 20px 0 22px; }
+.variant.rec { position: relative; }
+.vh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.vh h2 { margin: 0; font-size: 15px; }
+.badge { font-size: 11px; font-weight: 600; color: #fff; background: var(--green); border-radius: 999px; padding: 2px 8px; }
+.vdesc { margin: 0 0 14px; color: var(--label-2); max-width: 760px; font-size: 12.5px; }
+.vrow { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+.bars { display: flex; flex-direction: column; gap: 10px; flex: 1 1 520px; min-width: 0; }
+.bar-label { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--label-3); margin-bottom: 4px; }
+/* fake menu bars: fixed px heights */
+.menubar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 34px; padding: 4px 12px; border-radius: 8px; }
+.menubar.light { background: linear-gradient(180deg, rgba(246,246,248,.96), rgba(236,236,240,.96)); color: rgba(0,0,0,.85); box-shadow: inset 0 0 0 .5px rgba(0,0,0,.1); }
+.menubar.dark { background: linear-gradient(180deg, #26262c, #1d1d22); color: rgba(255,255,255,.92); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.08); }
+.state { display: flex; align-items: center; gap: 6px; }
+.state .sl { font-size: 10px; opacity: .55; margin-right: 2px; white-space: nowrap; }
+.glyph { display: grid; place-items: center; height: 26px; padding: 0 4px; border-radius: 5px; }
+.glyph.hl.lt { background: rgba(0,0,0,.12); } .glyph.hl.dk { background: rgba(255,255,255,.22); }
+.sizes { font: 10px var(--mono); color: var(--label-3); margin-top: 4px; }
+.vsep { width: .5px; height: 18px; background: currentColor; opacity: .2; }
+.appicons { display: flex; gap: 14px; align-items: flex-end; flex: 0 0 auto; padding: 10px 14px; border-radius: 12px; background: var(--card-2); }
+.appicons figure { margin: 0; text-align: center; }
+.appicons figcaption { font: 10px var(--mono); color: var(--label-3); margin-top: 4px; }
+.notes { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 18px; font-size: 12px; color: var(--label-2); }
+.notes b { color: var(--label); }
+.legend { margin-top: 4px; font-size: 12px; color: var(--label-2); }
+.legend code { font: 11px var(--mono); }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Calmix — menu-bar icon variants</h1>
+  <p class="lead">Each glyph is a template image: one colour (<code>currentColor</code>), so macOS can tint it for light and dark menu bars. State is shown by shape, never by colour. Sizes 16 / 18 / 22 px are glyph heights. A shaded glyph = the popover is open (menu-bar highlight).</p>
+
+  <div id="variants"></div>
+
+  <p class="legend">States: <b>On</b> = full glyph. <b>Bypassed</b> = glyph at 45 % + diagonal slash. <b>Call mode</b> = glyph at 50 % + solid dot top-right (the glyph is knocked out around the dot, so it stays clear at 16 px).</p>
+</div>
+
+<script>
+// ---------- template glyphs (viewBox 0 0 22 16) ----------
+const SW = 1.6;
+const V = [
+  {
+    id: 'A', name: 'A · Curve & Node', rec: true,
+    desc: 'The current icon. An EQ curve with one handle. It repeats the main graph of the popover, so the icon and the UI tell the same story. No system or common third-party menu-bar icon uses this shape.',
+    body: `<path d="M1.5 10.8C5 10.8 6.2 4 9.8 4s4.6 8.2 8 8.2c1.6 0 2.3-2.3 3.2-2.3" fill="none" stroke="currentColor" stroke-width="${SW}" stroke-linecap="round"/><circle cx="9.8" cy="4" r="2.3" fill="currentColor"/>`,
+    notes: ['<b>Pros:</b> unique; matches the graph; the node is a natural place for focus.', '<b>Cons:</b> reads as "EQ" more than "mixer".', '<b>16 px:</b> clear; the curve keeps 2 px gaps.'],
+    app: 'curve'
+  },
+  {
+    id: 'B', name: 'B · Mixer Faders',
+    desc: 'Three faders at different heights. It says "mixer" first and "EQ" second. Very legible at 16 px, but close to generic "sliders" icons that many utilities use.',
+    body: `<g stroke="currentColor" stroke-width="${SW}" stroke-linecap="round"><path d="M4.5 2v12M11 2v12M17.5 2v12" opacity=".55"/></g><g fill="currentColor"><rect x="1.8" y="8.3" width="5.4" height="3.4" rx="1.7"/><rect x="8.3" y="3.3" width="5.4" height="3.4" rx="1.7"/><rect x="14.8" y="6.8" width="5.4" height="3.4" rx="1.7"/></g>`,
+    notes: ['<b>Pros:</b> strongest at 16 px; shows the per-app mixer.', '<b>Cons:</b> generic; looks like "settings/adjust" (SF Symbol <code>slider.vertical.3</code>).', '<b>16 px:</b> knobs must stay 3.4 px tall.'],
+    app: 'faders'
+  },
+  {
+    id: 'C', name: 'C · Calm Bars',
+    desc: 'Five rounded spectrum bars that rise and settle like a calm breath — the "Calm" in Calmix. It hints at the live spectrum. Risk: close to the system "waveform" symbol (Dictation, Voice Memos).',
+    body: `<g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 6.6v2.8M7 4.6v6.8M11 2.4v11.2M15 4.6v6.8M19 6.6v2.8"/></g>`,
+    notes: ['<b>Pros:</b> soft, friendly, brand-like; ties to "calm".', '<b>Cons:</b> can be read as Dictation / audio recording.', '<b>16 px:</b> 2.2 px bars, 1.8 px gaps — at the limit.'],
+    app: 'bars'
+  }
+];
+const svgFor = (v, state, h) => {
+  const w = Math.round(h * 22 / 16 * 10) / 10, id = `m${v.id}${state}${h}`;
+  let inner;
+  if (state === 'on') inner = v.body;
+  else if (state === 'bypass') inner = `<mask id="${id}"><rect width="22" height="16" fill="#fff"/><path d="M2.5 15.5 19.5 .5" stroke="#000" stroke-width="4" stroke-linecap="round"/></mask><g mask="url(#${id})" opacity=".45">${v.body}</g><path d="M2.5 15.5 19.5.5" stroke="currentColor" stroke-width="${SW}" stroke-linecap="round"/>`;
+  else inner = `<mask id="${id}"><rect width="22" height="16" fill="#fff"/><circle cx="18.6" cy="3.4" r="4.6" fill="#000"/></mask><g mask="url(#${id})" opacity=".5">${v.body}</g><circle cx="18.6" cy="3.4" r="3.1" fill="currentColor"/>`;
+  const label = { on: 'on', bypass: 'bypassed', call: 'paused for call' }[state];
+  return `<svg width="${w}" height="${h}" viewBox="0 0 22 16" role="img" aria-label="Calmix — ${label}">${inner}</svg>`;
+};
+
+// ---------- app icon concepts (1024 canvas, 824 body, continuous-corner squircle) ----------
+const SQ = 'M512 100c-200 0-290 0-351 61S100 312 100 512s0 290 61 351 151 61 351 61 290 0 351-61 61-151 61-351 0-290-61-351S712 100 512 100Z';
+const RAMP = ['#FF9F0A', '#FF375F', '#BF5AF2', '#5E5CE6', '#0A84FF', '#64D2FF'];
+const stops = (id, x2 = 1, y2 = 0) => `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}">${RAMP.map((c, i) => `<stop offset="${i / 5}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+function appIcon(kind, size, uid) {
+  const g = `g${uid}`, s = `s${uid}`, bg = `b${uid}`;
+  let art = '';
+  if (kind === 'curve') art = `
+    <defs>${stops(g)}<radialGradient id="${bg}" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="#2b1f5c"/><stop offset="1" stop-color="#0b0918"/></radialGradient>
+      <filter id="${s}" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="18"/></filter></defs>
+    <path d="${SQ}" fill="url(#${bg})"/>
+    <g stroke="#fff" stroke-opacity=".07" stroke-width="4"><path d="M180 512h664M180 380h664M180 644h664"/><path d="M300 200v624M512 200v624M724 200v624"/></g>
+    <path d="M180 610C315 610 365 340 485 340s180 320 300 320c40 0 62-62 84-62" fill="none" stroke="url(#${g})" stroke-width="70" stroke-linecap="round" filter="url(#${s})" opacity=".7"/>
+    <path d="M180 610C315 610 365 340 485 340s180 320 300 320c40 0 62-62 84-62" fill="none" stroke="url(#${g})" stroke-width="54" stroke-linecap="round"/>
+    <circle cx="485" cy="340" r="62" fill="#fff"/><circle cx="485" cy="340" r="62" fill="none" stroke="#BF5AF2" stroke-width="14"/>`;
+  if (kind === 'faders') art = `
+    <defs>${stops(g, 1, 1)}</defs>
+    <path d="${SQ}" fill="url(#${g})"/>
+    <path d="${SQ}" fill="#000" opacity=".12"/>
+    <g stroke="#fff" stroke-opacity=".45" stroke-width="34" stroke-linecap="round"><path d="M330 250v524M512 250v524M694 250v524"/></g>
+    <g fill="#fff"><rect x="250" y="560" width="160" height="96" rx="48"/><rect x="432" y="330" width="160" height="96" rx="48"/><rect x="614" y="470" width="160" height="96" rx="48"/></g>`;
+  if (kind === 'bars') art = `
+    <defs><linearGradient id="${bg}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c1a3a"/><stop offset="1" stop-color="#0d0c1c"/></linearGradient></defs>
+    <path d="${SQ}" fill="url(#${bg})"/>
+    <g stroke-width="96" stroke-linecap="round">${[[248, 120], [380, 200], [512, 290], [644, 200], [776, 120]].map(([x, hh], i) => `<path d="M${x} ${512 - hh}V${512 + hh}" stroke="${RAMP[i === 4 ? 5 : i]}"/>`).join('')}</g>`;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 1024 1024" role="img" aria-label="App icon concept">${art}</svg>`;
+}
+
+// ---------- render ----------
+const STATES = [['on', 'On'], ['bypass', 'Bypassed'], ['call', 'Call mode']];
+const SIZES = [16, 18, 22];
+let uid = 0;
+document.getElementById('variants').innerHTML = V.map(v => {
+  const bar = theme => `<div><div class="bar-label">${theme === 'light' ? 'Light' : 'Dark'} menu bar</div><div class="menubar ${theme}">` +
+    STATES.map(([st, nm], k) => (k ? '<span class="vsep"></span>' : '') + `<span class="state"><span class="sl">${nm}</span>` +
+      SIZES.map((h, j) => `<span class="glyph${st === 'on' && j === 1 ? ' hl ' + (theme === 'light' ? 'lt' : 'dk') : ''}" title="${h} px">${svgFor(v, st, h)}</span>`).join('') + '</span>').join('') +
+    `</div><div class="sizes">each state: 16 · 18 · 22 px${theme === 'light' ? ' (18 px "On" shown with the open-popover highlight)' : ''}</div></div>`;
+  return `<section class="variant${v.rec ? ' rec' : ''}" aria-label="${v.name}">
+    <div class="vh"><h2>${v.name}</h2>${v.rec ? '<span class="badge">Recommended</span>' : ''}</div>
+    <p class="vdesc">${v.desc}</p>
+    <div class="vrow">
+      <div class="bars">${bar('light')}${bar('dark')}</div>
+      <div class="appicons" aria-label="App icon concept">
+        <figure>${appIcon(v.app, 128, uid++)}<figcaption>1024 → 128</figcaption></figure>
+        <figure>${appIcon(v.app, 64, uid++)}<figcaption>64</figcaption></figure>
+        <figure>${appIcon(v.app, 32, uid++)}<figcaption>32</figcaption></figure>
+      </div>
+    </div>
+    <div class="notes">${v.notes.map(n => `<div>${n}</div>`).join('')}</div>
+  </section>`;
+}).join('');
+</script>
+</body>
+</html>
