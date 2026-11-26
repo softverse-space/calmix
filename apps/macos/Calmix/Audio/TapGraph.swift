@@ -3,8 +3,8 @@ import CoreAudio
 import Foundation
 
 /// One running audio path: global process tap → private aggregate device → IOProc → real output device.
-/// Created and destroyed on the main thread (ADR-0003). See docs/spikes/01-tap-passthrough.md.
-@MainActor
+/// Created and destroyed only on the `AudioWorker` queue, never on the main thread (ADR-0003, ADR-0011).
+/// See docs/spikes/01-tap-passthrough.md.
 final class TapGraph {
     let device: OutputDevice
     let excludedBundleIDs: [String]
@@ -76,7 +76,7 @@ final class TapGraph {
         try CoreAudio.check(AudioDeviceStart(aggregateDevice, proc), "start aggregate device")
     }
 
-    /// The IO block is created outside the main actor. A closure inside a `@MainActor` method
+    /// The IO block is created outside any actor. A closure inside an isolated method
     /// inherits the isolation, and Swift 6 traps on the IO thread (spike 1).
     nonisolated private static func ioBlock(_ engine: RealtimeEngine) -> AudioDeviceIOBlock {
         { _, inData, inTime, outData, outTime in engine.process(inData, inTime, outData, outTime) }

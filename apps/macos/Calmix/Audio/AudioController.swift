@@ -5,74 +5,94 @@ import Foundation
 import Observation
 import os
 
-/// Owns the audio path. Decides when the tap runs: on/off switch, call guard, output device, sleep.
+/// Decides when the tap runs: on/off switch, call guard, output device, sleep.
+/// All Core Audio work runs on `AudioWorker`. This class only keeps state and never blocks the main thread.
 @MainActor
 @Observable
 final class AudioController {
     enum Status: Equatable {
+        case starting
         case off
         case running
         case callBypass(app: String)
         case noDevice
         case failed(String)
+        /// `coreaudiod` does not answer. Sound plays without Calmix.
+        case notResponding
     }
 
-    private(set) var status: Status = .off
+    private(set) var status: Status = .starting
     private(set) var device: OutputDevice?
     private(set) var latencyMilliseconds: Double?
     /// Apps that play audio now (for the mixer list). Calmix itself is not in the list.
     private(set) var playingProcesses: [AudioProcessInfo] = []
 
-    var isEnabled = true { didSet { evaluate() } }
-    var keepEQDuringCalls = false { didSet { evaluate() } }
-    var excludedApps: [String] = ExclusionRules.defaultCallApps { didSet { evaluate() } }
+    var isEnabled = true { didSet { reconcile() } }
+    var keepEQDuringCalls = false { didSet { reconcile() } }
+    var excludedApps: [String] = ExclusionRules.defaultCallApps { didSet { reconcile() } }
     /// Called when the default output device changes, before the new graph starts.
     var onDeviceChange: ((OutputDevice) -> Void)?
 
     @ObservationIgnored let engine = RealtimeEngine()
-    @ObservationIgnored private var graph: TapGraph?
+    @ObservationIgnored private let worker = AudioWorker()
+    @ObservationIgnored private var graph: AudioWorker.GraphInfo?
     @ObservationIgnored private var preset: EQPreset?
     @ObservationIgnored private var processes: [AudioProcessInfo] = []
+    /// Excluded bundle IDs seen in this session. The set only grows, so helpers do not cause repeated rebuilds.
+    @ObservationIgnored private var seenExclusions = Set<String>()
     @ObservationIgnored private var callApp: String?
     @ObservationIgnored private var lastCallInput: Date?
     @ObservationIgnored private var isSleeping = false
+    @ObservationIgnored private var forceRebuild = false
     @ObservationIgnored private var lastWatchdogRebuild = Date.distantPast
-    @ObservationIgnored private var pollTimer: Timer?
+    @ObservationIgnored private var timers: [Timer] = []
     @ObservationIgnored private var tick = 0
+    @ObservationIgnored private var pollStarted: Date?
+    @ObservationIgnored private var reconcileStarted: Date?
+    @ObservationIgnored private var reconcileAgain = false
+    @ObservationIgnored private var rebuildCount = 0
     @ObservationIgnored private let log = Logger(subsystem: "sk.softverse.Calmix", category: "audio")
 
     /// Time without call input before the EQ comes back (spike 2).
     private let callReleaseDelay: TimeInterval = 2
+    /// A Core Audio call that takes longer than this means `coreaudiod` does not answer.
+    private let hangTimeout: TimeInterval = 4
 
     func start() {
-        var addr = CoreAudio.address(kAudioHardwarePropertyDefaultOutputDevice)
-        AudioObjectAddPropertyListenerBlock(CoreAudio.system, &addr, .main) { [weak self] _, _ in
-            MainActor.assumeIsolated { self?.refreshDevice() }
-        }
         let center = NSWorkspace.shared.notificationCenter
         center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.isSleeping = true
-                self?.evaluate()
+                self?.reconcile()
             }
         }
         center.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor [weak self] in
                 try? await Task.sleep(for: .seconds(1.5))
                 self?.isSleeping = false
-                self?.refreshDevice()
+                self?.forceRebuild = true
+                self?.poll()
             }
         }
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.poll() }
+        timers = [
+            Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.poll() }
+            },
+            Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.checkForHang() }
+            },
+        ]
+        let worker = worker
+        Task { [weak self] in
+            await worker.installListener { Task { @MainActor in self?.poll() } }
         }
-        refreshDevice()
+        poll()
     }
 
-    /// Removes the tap. Sound plays without Calmix at once.
     func shutdown() {
-        pollTimer?.invalidate()
-        teardown()
+        timers.forEach { $0.invalidate() }
+        // No wait: when the process ends, macOS removes the private tap and aggregate device,
+        // and `.mutedWhenTapped` gives the sound back at once (spike 1).
     }
 
     /// Sends a preset to the audio thread.
@@ -81,41 +101,44 @@ final class AudioController {
         publish()
     }
 
-    /// The panic button and the sleep path use the same teardown.
     func rebuild(reason: String) {
-        log.notice("Rebuild: \(reason, privacy: .public)")
-        teardown()
-        evaluate()
+        log.notice("Rebuild requested: \(reason, privacy: .public)")
+        forceRebuild = true
+        reconcile()
     }
 
-    // MARK: - Private
-
-    private func publish() {
-        guard let preset else { return }
-        let rate = graph?.sampleRate ?? device?.sampleRate ?? 48_000
-        let bands = preset.bands.filter(\.isEnabled).prefix(RealtimeEngine.maxBands)
-        let coefficients = bands.map { BiquadCoefficients(band: $0, sampleRate: rate) }
-        let preamp = preset.preamp + EQResponse.automaticHeadroom(bands: Array(bands), sampleRate: rate)
-        engine.publish(coefficients: coefficients, preampDB: preamp, bypass: false)
-    }
-
-    private func refreshDevice() {
-        let new = CoreAudio.defaultOutputDevice().flatMap(OutputDevice.init(id:))
-        guard new != device else { evaluate(); return }
-        device = new
-        if let new {
-            log.notice("Output device: \(new.name, privacy: .public)")
-            onDeviceChange?(new)
-        }
-        teardown()
-        evaluate()
-    }
+    // MARK: - Polling
 
     private func poll() {
+        guard pollStarted == nil else { return }
+        pollStarted = Date()
         tick += 1
-        processes = CoreAudio.audioProcesses()
+        let checkRate = tick % 4 == 0
+        Task {
+            let snapshot = await worker.snapshot()
+            var rateChanged = false
+            if checkRate, let graph, let rate = await worker.sampleRate(of: graph.device), rate > 0, rate != graph.sampleRate {
+                rateChanged = true
+            }
+            pollStarted = nil
+            handle(snapshot, rateChanged: rateChanged)
+        }
+    }
+
+    private func handle(_ snapshot: AudioWorker.Snapshot, rateChanged: Bool) {
+        if status == .notResponding { status = .starting; forceRebuild = true }
+        processes = snapshot.processes
         let me = getpid()
         playingProcesses = processes.filter { $0.isRunningOutput && $0.pid != me && !$0.bundleID.isEmpty }
+
+        if snapshot.device?.uid != device?.uid || (rateChanged && snapshot.device != nil) {
+            device = snapshot.device
+            if let device = snapshot.device {
+                log.notice("Output device: \(device.name, privacy: .public) \(Int(device.sampleRate)) Hz")
+                if !rateChanged { onDeviceChange?(device) }
+            }
+            forceRebuild = true
+        }
 
         // Call guard (ADR-0004).
         if let call = ExclusionRules.callProcesses(processes, ownPID: me).first {
@@ -126,60 +149,87 @@ final class AudioController {
             callApp = nil
         }
 
-        // Sample rate change on the current device (every second).
-        if tick % 4 == 0, let device, let graph {
-            let rate = (try? CoreAudio.value(device.id, kAudioDevicePropertyNominalSampleRate,
-                                             initial: Float64(0))) ?? graph.sampleRate
-            if rate > 0, rate != graph.sampleRate {
-                refreshDeviceAfterFormatChange()
-                return
-            }
-        }
-
-        evaluate()
         watchdog()
+        reconcile()
         if let graph {
             let frames = engine.latencyFrames
             latencyMilliseconds = frames > 0 ? Double(frames) / graph.sampleRate * 1000 : nil
+        } else {
+            latencyMilliseconds = nil
         }
     }
 
-    private func refreshDeviceAfterFormatChange() {
-        device = CoreAudio.defaultOutputDevice().flatMap(OutputDevice.init(id:))
-        rebuild(reason: "sample rate changed")
+    private func checkForHang() {
+        let now = Date()
+        let stuck = [pollStarted, reconcileStarted].contains { $0.map { now.timeIntervalSince($0) > hangTimeout } ?? false }
+        if stuck, status != .notResponding {
+            log.error("Core Audio does not answer")
+            status = .notResponding
+        }
     }
 
-    /// Brings the graph in line with the wanted state.
-    private func evaluate() {
+    // MARK: - Reconcile
+
+    /// Brings the graph in line with the wanted state. Runs one at a time.
+    private func reconcile() {
+        guard reconcileStarted == nil else { reconcileAgain = true; return }
+        reconcileStarted = Date()
+        Task {
+            repeat {
+                reconcileAgain = false
+                await reconcileOnce()
+            } while reconcileAgain
+            reconcileStarted = nil
+        }
+    }
+
+    private func reconcileOnce() async {
         guard let device else {
-            teardown()
+            await stopGraph()
             status = .noDevice
             return
         }
         let inCall = callApp != nil && !keepEQDuringCalls
         guard isEnabled, !isSleeping, !inCall else {
-            teardown()
+            await stopGraph()
             status = inCall ? .callBypass(app: callApp ?? "Call") : .off
             return
         }
-        let exclusions = ExclusionRules.tapExclusions(roots: excludedApps, processes: processes)
-        if let graph, graph.device == device, graph.excludedBundleIDs == exclusions { return }
-        teardown()
+        seenExclusions.formUnion(ExclusionRules.tapExclusions(roots: excludedApps, processes: processes))
+        // Drop entries that the user removed from the list.
+        seenExclusions = seenExclusions.filter { ExclusionRules.isExcluded($0, roots: excludedApps) }
+        let exclusions = seenExclusions.sorted()
+        if !forceRebuild, let graph, graph.device.uid == device.uid, graph.excluded == exclusions {
+            if status != .running { status = .running }
+            return
+        }
+        forceRebuild = false
+        rebuildCount += 1
         do {
-            graph = try TapGraph(device: device, excludedBundleIDs: exclusions, engine: engine)
+            graph = try await worker.start(device: device, excluded: exclusions, engine: engine)
             publish()
             status = .running
-            log.notice("Running on \(device.name, privacy: .public), \(exclusions.count) excluded bundle IDs")
+            log.notice("Running on \(device.name, privacy: .public), \(exclusions.count) exclusions, build \(self.rebuildCount)")
         } catch {
+            graph = nil
             log.error("Start failed: \(String(describing: error), privacy: .public)")
             status = .failed(String(describing: error))
         }
     }
 
-    private func teardown() {
-        graph?.destroy()
+    private func stopGraph() async {
+        guard graph != nil else { return }
         graph = nil
-        latencyMilliseconds = nil
+        await worker.stop()
+    }
+
+    private func publish() {
+        guard let preset else { return }
+        let rate = graph?.sampleRate ?? device?.sampleRate ?? 48_000
+        let bands = Array(preset.bands.filter(\.isEnabled).prefix(RealtimeEngine.maxBands))
+        let coefficients = bands.map { BiquadCoefficients(band: $0, sampleRate: rate) }
+        let preamp = preset.preamp + EQResponse.automaticHeadroom(bands: bands, sampleRate: rate)
+        engine.publish(coefficients: coefficients, preampDB: preamp, bypass: false)
     }
 
     /// A tap can deliver only silence after a long uptime (risk R1). Rebuild when apps play but the tap is silent.
@@ -193,7 +243,8 @@ final class AudioController {
         }
         guard tappedPlaying, Date().timeIntervalSince(lastWatchdogRebuild) > 10 else { return }
         lastWatchdogRebuild = Date()
-        rebuild(reason: "tap delivers silence while apps play")
+        log.notice("Watchdog: the tap is silent while apps play")
+        forceRebuild = true
     }
 
     static func appName(for process: AudioProcessInfo) -> String {

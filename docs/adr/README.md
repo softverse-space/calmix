@@ -14,3 +14,4 @@ Each decision is a separate file. [ADR-0001](0001-record-decisions-in-adr.md) gi
 | [0008](0008-project-structure-xcodegen.md) | Project structure – XcodeGen and the CalmixCore package | Accepted |
 | [0009](0009-distribution-and-updates.md) | Distribution – signed DMG, Sparkle updates, appcast on GitHub Pages | Accepted |
 | [0010](0010-minimum-macos-26.md) | Minimum macOS 26 | Accepted |
+| [0011](0011-core-audio-off-main-thread.md) | Core Audio calls run on a worker queue, not on the main thread | Accepted |

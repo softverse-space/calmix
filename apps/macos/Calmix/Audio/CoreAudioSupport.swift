@@ -2,7 +2,8 @@ import CalmixCore
 import CoreAudio
 import Foundation
 
-/// Thin helpers over the Core Audio property API. Main thread only.
+/// Thin helpers over the Core Audio property API. Call them only on the `AudioWorker` queue:
+/// a call can block for a long time when `coreaudiod` does not answer.
 enum CoreAudio {
     struct Failure: Error, CustomStringConvertible {
         let what: String

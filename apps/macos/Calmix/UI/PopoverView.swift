@@ -77,11 +77,16 @@ private struct StatusBanner: View {
                    title: "Audio could not start", detail: message) {
                 Button("Retry") { model.audio.rebuild(reason: "user retry") }.controlSize(.small)
             }
+        case .notResponding:
+            banner(icon: "exclamationmark.octagon.fill", tint: .red, title: "macOS audio does not respond",
+                   detail: "Sound plays without Calmix. If it stays like this, run “sudo killall coreaudiod” in Terminal.") {
+                EmptyView()
+            }
         case .noDevice:
             banner(icon: "speaker.slash", tint: .secondary, title: "No output device", detail: "Connect speakers or headphones.") {
                 EmptyView()
             }
-        case .running, .off:
+        case .running, .off, .starting:
             if model.keepEQDuringCalls {
                 banner(icon: "phone", tint: .secondary, title: "EQ stays on during calls", detail: "Call apps are still excluded.") {
                     Button("Pause in calls") { model.keepEQDuringCalls = false }.controlSize(.small)
