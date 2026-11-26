@@ -34,10 +34,14 @@ Run: `spikes/01-tap-passthrough/build-app.sh`, then `spikes/01-tap-passthrough/r
 - `--buffer 128 --bass 9`: the bass was clearly stronger. Peak reached **+2.7 dBFS** → digital clipping. The spike now has a soft clipper (linear to −1 dBFS, tanh knee to 0 dBFS).
 - Ctrl+C in `run.sh` stopped only the log, not the spike. Fixed: `run.sh` now stops the spike too.
 
+- Bypass by `SIGUSR1`: the bass went away. **Pass.**
+- `kill -9`: music continued at once without EQ. **Pass.**
+- Output switch in the macOS Sound menu while running: sound continued. **Pass.**
+- Each new ad-hoc signed build makes the first `AudioDeviceCreateIOProcIDWithBlock` call wait 2–4 s (permission check for a new code signature). A stable Developer ID signature should remove this.
+
 ## Still open (needs the owner)
 
-1. Listen: is the sound identical with the spike on and off? Does sound come back at once after `pkill -9 CalmixSpike1`?
-2. Switch output in the macOS Sound menu while the spike runs (Realtek → MacBook speakers → AirPlay → back). Record the rebuild gap from the log.
+1. Switch to AirPlay outputs (Living Room, LG TV). Record the rebuild gap from the log.
 3. Change the sample rate in Audio MIDI Setup (44.1 / 48 / 96 kHz).
 4. A device with input streams (USB headset, AirPods): check that the mic indicator stays off. The spike switches off device input streams with `kAudioDevicePropertyIOProcStreamUsage`.
 5. A second per-process tap in the same aggregate (per-app volume). Not built yet.

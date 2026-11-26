@@ -18,6 +18,7 @@ struct Options {
     var muted = true                 // false = capture only (.unmuted), for comparison
     var disableDeviceInputs = true   // switch off input streams of the real device in the aggregate
     var bufferFrames: UInt32 = 0     // 0 = keep the device default
+    var callGuard = false            // remove the tap while any process uses audio input
 
     static func parse() -> Options {
         var o = Options()
@@ -30,6 +31,10 @@ struct Options {
             case "--exclude": o.exclude.append(it.next() ?? "")
             case "--unmuted": o.muted = false
             case "--keep-device-inputs": o.disableDeviceInputs = false
+            case "--call-guard": o.callGuard = true
+            case "--call-apps":
+                o.exclude += ["com.microsoft.teams2", "com.microsoft.teams", "us.zoom.xos", "com.apple.FaceTime",
+                              "com.cisco.webexmeetingsapp", "com.webex.meetingmanager", "com.tinyspeck.slackmacgap"]
             case "--buffer": o.bufferFrames = UInt32(it.next() ?? "") ?? 0
             default: log("Unknown option \(a)")
             }
@@ -434,6 +439,29 @@ final class Session {
     }
 }
 
+// MARK: - Audio processes
+
+struct AudioProcess: Hashable {
+    let id: AudioObjectID
+    let pid: pid_t
+    let bundleID: String
+    let input: Bool
+    let output: Bool
+
+    var label: String { "\(bundleID.isEmpty ? "?" : bundleID)[\(pid)]" }
+}
+
+func audioProcesses() -> [AudioProcess] {
+    getArray(systemObject, kAudioHardwarePropertyProcessObjectList, of: AudioObjectID.self).map { id in
+        AudioProcess(
+            id: id,
+            pid: (try? getValue(id, kAudioProcessPropertyPID, initial: pid_t(0))) ?? 0,
+            bundleID: (try? getString(id, kAudioProcessPropertyBundleID)) ?? "",
+            input: ((try? getValue(id, kAudioProcessPropertyIsRunningInput, initial: UInt32(0))) ?? 0) != 0,
+            output: ((try? getValue(id, kAudioProcessPropertyIsRunningOutput, initial: UInt32(0))) ?? 0) != 0)
+    }
+}
+
 // MARK: - Main
 
 let options = Options.parse()
@@ -448,8 +476,60 @@ do {
 // Rebuild when the default output device changes.
 var defaultOutputAddress = address(kAudioHardwarePropertyDefaultOutputDevice)
 AudioObjectAddPropertyListenerBlock(systemObject, &defaultOutputAddress, DispatchQueue.main) { _, _ in
-    MainActor.assumeIsolated { session.restart(reason: "default output device changed") }
+    MainActor.assumeIsolated {
+        guard session.aggregateID != kAudioObjectUnknown else {
+            log("Default output device changed while the tap is off. No rebuild.")
+            return
+        }
+        session.restart(reason: "default output device changed")
+    }
 }
+
+// Process monitor and call guard (spike 2). Polls every 250 ms.
+@MainActor final class CallGuard {
+    var lastInput: Set<String> = []
+    var lastOutput: Set<String> = []
+    var guarded = false
+    var quietSince: Date?
+
+    func poll() {
+        let me = getpid()
+        let processes = audioProcesses().filter { $0.pid != me }
+        let input = Set(processes.filter(\.input).map(\.label))
+        let output = Set(processes.filter(\.output).map(\.label))
+        if input != lastInput { log("Input processes: \(input.sorted())"); lastInput = input }
+        if output != lastOutput { log("Output processes: \(output.sorted())"); lastOutput = output }
+        guard options.callGuard else { return }
+        // System services keep audio input open all the time (Siri wake word, media remote). They are not calls.
+        let ignoredPrefixes = ["com.apple.CoreSpeech", "com.apple.corespeech", "com.apple.MediaRemoteUIService",
+                               "com.apple.siri", "com.apple.assistant", "com.apple.accessibility"]
+        let callInput = processes.filter { p in p.input && !ignoredPrefixes.contains { p.bundleID.hasPrefix($0) } }
+            .map(\.label)
+        if !callInput.isEmpty {
+            quietSince = nil
+            if !guarded {
+                guarded = true
+                let t0 = Date()
+                session.stop()
+                log(String(format: "CALL GUARD ON: %@ uses input. Tap removed in %.0f ms.",
+                           callInput.sorted().joined(separator: ", "), Date().timeIntervalSince(t0) * 1000))
+            }
+        } else if guarded {
+            if quietSince == nil { quietSince = Date() }
+            if let quietSince, Date().timeIntervalSince(quietSince) >= 2 {
+                guarded = false
+                self.quietSince = nil
+                log("CALL GUARD OFF: no input for 2 s. Rebuild.")
+                do { try session.start() } catch { log("Rebuild failed: \(error)") }
+            }
+        }
+    }
+}
+let callGuard = CallGuard()
+let guardTimer = DispatchSource.makeTimerSource(queue: .main)
+guardTimer.schedule(deadline: .now(), repeating: 0.25)
+guardTimer.setEventHandler { MainActor.assumeIsolated { callGuard.poll() } }
+guardTimer.resume()
 
 // SIGUSR1 toggles bypass. SIGINT / SIGTERM tear down and quit.
 signal(SIGUSR1, SIG_IGN)
@@ -480,7 +560,7 @@ for sig in [SIGINT, SIGTERM] {
 }
 
 let timer = DispatchSource.makeTimerSource(queue: .main)
-timer.schedule(deadline: .now() + 1, repeating: 1)
+timer.schedule(deadline: .now() + 5, repeating: 5)
 timer.setEventHandler { MainActor.assumeIsolated { session.report() } }
 timer.resume()
 
