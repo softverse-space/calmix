@@ -1,0 +1,26 @@
+# macOS
+.DS_Store
+
+# Xcode / SwiftPM
+.build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+
+# XcodeGen generates the Xcode project from apps/macos/project.yml
+apps/macos/*.xcodeproj/
+apps/macos/build/
+apps/macos/Config/Signing.xcconfig
+
+# Release artifacts
+*.dmg
+*.zip
+
+# Audio captures from spikes and tests
+*.wav
+*.caf
+*.aiff
+
+# Local-only material
+local/
+__pycache__/
