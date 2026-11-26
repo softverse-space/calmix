@@ -24,3 +24,4 @@ apps/macos/Config/Signing.xcconfig
 # Local-only material
 local/
 __pycache__/
+spikes/*/build/

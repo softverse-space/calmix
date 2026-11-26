@@ -23,6 +23,7 @@
 
 - Code that runs on the Core Audio IO thread must not allocate memory, take locks, call Swift `async` code, log or touch Objective-C objects.
 - Settings go to the audio thread through preallocated snapshots and atomics. Data goes out through lock-free ring buffers.
+- Create the IOProc block in a `nonisolated` function. A closure written inside a `@MainActor` method inherits the isolation, and Swift 6 traps on the IO thread.
 
 ## Privacy and secrets
 
