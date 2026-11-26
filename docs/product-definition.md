@@ -100,7 +100,7 @@ Acceptance test: a 30-minute Teams call with screen share and system audio, on b
 
 ## 9. Technical approach (summary)
 
-- **Swift 6 + SwiftUI**, `NSStatusItem` + panel host. Minimum **macOS 15.0**.
+- **Swift 6 + SwiftUI**, `NSStatusItem` + panel host. Minimum **macOS 26** (ADR-0010).
 - **Capture:** Core Audio process taps (`CATapDescription`, `AudioHardwareCreateProcessTap`, `.mutedWhenTapped`) into a private aggregate device. The real output device is the main sub-device. No virtual driver.
 - **DSP chain (audio thread):** per-app gain → mix → EQ (own RBJ biquad cascade, `vDSP_biquadm` as option) → preamp → soft limiter → output.
 - **Real-time rules:** no allocation, no locks, no Swift async on the audio thread. Settings go in through atomic snapshots. Spectrum data goes out through a lock-free ring buffer.

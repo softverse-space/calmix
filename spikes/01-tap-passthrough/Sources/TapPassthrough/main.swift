@@ -197,6 +197,16 @@ final class Engine: @unchecked Sendable {
         return y
     }
 
+    /// Zero-latency soft clipper: linear up to −1 dBFS, then a tanh knee that never exceeds 0 dBFS.
+    @inline(__always)
+    private func softClip(_ x: Double) -> Double {
+        let knee = 0.891 // −1 dBFS
+        let m = abs(x)
+        guard m > knee else { return x }
+        let y = knee + (1 - knee) * tanh((m - knee) / (1 - knee))
+        return x < 0 ? -y : y
+    }
+
     func process(_ inData: UnsafePointer<AudioBufferList>, _ inTime: UnsafePointer<AudioTimeStamp>,
                  _ outData: UnsafeMutablePointer<AudioBufferList>, _ outTime: UnsafePointer<AudioTimeStamp>) {
         callbacks.add(1, ordering: .relaxed)
@@ -247,6 +257,7 @@ final class Engine: @unchecked Sendable {
                 if eqOn { l = biquad(l, 0); r = biquad(r, 1) }
                 l *= gain; r *= gain
             }
+            if !bypassed { l = softClip(l); r = softClip(r) }
             let fl = Float(l), fr = Float(r)
             peak = max(peak, abs(fl), abs(fr))
             if outCh >= 2 {
@@ -300,11 +311,7 @@ final class Session {
         description.muteBehavior = options.muted ? .mutedWhenTapped : .unmuted
         description.isPrivate = true
         if !options.exclude.isEmpty {
-            if #available(macOS 26.0, *) {
-                description.bundleIDs = options.exclude
-            } else {
-                log("Bundle ID exclusion needs macOS 26. Ignored.")
-            }
+            description.bundleIDs = options.exclude
         }
         var tap = AudioObjectID(kAudioObjectUnknown)
         try check(AudioHardwareCreateProcessTap(description, &tap), "AudioHardwareCreateProcessTap")
@@ -312,9 +319,7 @@ final class Session {
         let format = try getValue(tap, kAudioTapPropertyFormat, initial: AudioStreamBasicDescription())
         log("Tap \(tap) created. Format: \(Int(format.mSampleRate)) Hz, \(format.mChannelsPerFrame) ch, "
             + "\(format.mBitsPerChannel) bit, flags=0x\(String(format.mFormatFlags, radix: 16))")
-        if #available(macOS 26.0, *) {
-            log("Tap excludes process objects \(description.processes), bundle IDs \(description.bundleIDs)")
-        }
+        log("Tap excludes process objects \(description.processes), bundle IDs \(description.bundleIDs)")
 
         // 2. Private aggregate device: real output device (clock) + tap.
         let aggregateDescription: [String: Any] = [

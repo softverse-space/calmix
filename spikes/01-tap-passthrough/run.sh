@@ -9,6 +9,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 LOG="$PWD/build/spike.log"
 : > "$LOG"
+# Ctrl+C stops the log and the spike.
+trap 'pkill -INT CalmixSpike1 2>/dev/null; sleep 0.3; exit 0' INT TERM
 open -n -W --stdout "$LOG" --stderr "$LOG" build/CalmixSpike1.app --args "$@" &
 sleep 1
 tail -f "$LOG"

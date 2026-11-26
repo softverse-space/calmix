@@ -14,7 +14,7 @@ A free, open-source equalizer and app mixer for the macOS menu bar. It is call-s
 
 ## Requirements
 
-- macOS 15 or later, Apple silicon or Intel.
+- macOS 26 or later, Apple silicon or Intel.
 - Permission "System Audio Recording" (macOS asks at the first start).
 
 ## Documentation

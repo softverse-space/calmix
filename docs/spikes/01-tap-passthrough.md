@@ -25,9 +25,14 @@ Run: `spikes/01-tap-passthrough/build-app.sh`, then `spikes/01-tap-passthrough/r
 | 4 | Teardown time | ~130 ms (target was 100 ms). |
 | 5 | EQ and gain in the IOProc | Works. +6 dB bass took the peak to −1.6 dBFS → auto preamp is necessary. |
 | 6 | Bypass toggle (atomic flag) | Works without a glitch in the statistics. |
-| 7 | Exclude apps by bundle ID | **Works on macOS 26+**: `CATapDescription.bundleIDs` is accepted and read back (`com.microsoft.teams2`, `us.zoom.xos`). On macOS 15 we must map bundle IDs to process objects ourselves. |
+| 7 | Exclude apps by bundle ID | **Works on macOS 26+**: `CATapDescription.bundleIDs` is accepted and read back (`com.microsoft.teams2`, `us.zoom.xos`). Calmix requires macOS 26 (ADR-0010), so the app uses this API directly. |
 | 8 | `kill -9` while running | The next start works at once. No device or tap is left behind. Audible check by the owner is still open. |
 | 9 | Swift 6 on the IO thread | **Crash found and fixed.** A closure written inside a `@MainActor` method inherits main-actor isolation. Swift 6 then traps on the IO thread (`dispatch_assert_queue`). Create the IO block in a `nonisolated` function. |
+
+## Owner test (2026-11-26)
+
+- `--buffer 128 --bass 9`: the bass was clearly stronger. Peak reached **+2.7 dBFS** → digital clipping. The spike now has a soft clipper (linear to −1 dBFS, tanh knee to 0 dBFS).
+- Ctrl+C in `run.sh` stopped only the log, not the spike. Fixed: `run.sh` now stops the spike too.
 
 ## Still open (needs the owner)
 

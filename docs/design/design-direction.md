@@ -46,7 +46,7 @@ The eqMac Expert view shows every parameter of every band at all times: 11 slide
 
 - **Width:** 392 pt (allowed range 360–420 pt). Height grows with content; max ≈ 720 pt, then the Mixer list scrolls.
 - **Window:** `MenuBarExtra(.window)` or an `NSPanel` anchored 6 pt under the status item, **no arrow** (Control Center style).
-- **Material:** macOS 26: Liquid Glass (`.glassEffect()` on the container; controls use standard glass styles). macOS 14–15 fallback: `NSVisualEffectView` with `.popover` material, `.behindWindow` blending, `state = .active`.
+- **Material:** Liquid Glass (`.glassEffect()` on the container; controls use standard glass styles). Calmix needs macOS 26 (ADR-0010), so there is no fallback material.
 - **Corner radius:** 16 pt. Inner padding: 12 pt. Section gap: 10–14 pt.
 - **Closing:** click outside, `Esc`, or click the menu-bar icon again.
 
