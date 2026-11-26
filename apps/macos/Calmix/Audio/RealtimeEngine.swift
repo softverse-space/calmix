@@ -35,7 +35,7 @@ final class RealtimeEngine: @unchecked Sendable {
     private let spectrum = UnsafeMutablePointer<Float>.allocate(capacity: spectrumCapacity)
     private let spectrumWrite = Atomic<Int>(0)
 
-    /// Peak per tap after its gain. Written by the IO thread, read and reset by the main thread.
+    /// Peak per tap before its gain (the UI draws level × volume). Written by the IO thread, read and reset by the main thread.
     /// Aligned 32-bit loads and stores are single-copy atomic on arm64 and x86_64. A lost update only
     /// changes one meter frame, so the meters use plain memory instead of 24 atomics.
     private let tapPeaks = UnsafeMutablePointer<Float>.allocate(capacity: maxTaps)
@@ -168,7 +168,7 @@ final class RealtimeEngine: @unchecked Sendable {
                 if l != 0 || r != 0 { signal = true }
                 mix[f * 2] += l * g
                 mix[f * 2 + 1] += r * g
-                tapPeak = max(tapPeak, Float(abs(l * g)), Float(abs(r * g)))
+                tapPeak = max(tapPeak, Float(abs(l)), Float(abs(r)))
             }
             if tapPeak > tapPeaks[t] { tapPeaks[t] = tapPeak }
         }

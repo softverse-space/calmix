@@ -1,0 +1,24 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSAudioCaptureUsageDescription": {
+      "comment": "Privacy - Audio Capture Usage Description",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calmix processes the sound of your apps with the equalizer. The audio never leaves this Mac."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calmix upravuje zvuk vašich aplikácií ekvalizérom. Zvuk nikdy neopustí tento Mac."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

@@ -1,0 +1,1436 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ audio skips the EQ.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk aplikácie %@ obchádza ekvalizér."
+          }
+        }
+      }
+    },
+    "%@ volume": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlasitosť: %@"
+          }
+        }
+      }
+    },
+    "%@ — %@": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ — %2$@"
+          }
+        }
+      }
+    },
+    "%lld active": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktívne: %lld"
+          }
+        }
+      }
+    },
+    "%lld percent": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld percent"
+          }
+        }
+      }
+    },
+    "%lld percent, muted": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld percent, stlmené"
+          }
+        }
+      }
+    },
+    "+ Add": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ Pridať"
+          }
+        }
+      }
+    },
+    "12 dB/oct": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "12 dB/okt"
+          }
+        }
+      }
+    },
+    "About Calmix": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O aplikácii Calmix"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pridať"
+          }
+        }
+      }
+    },
+    "Add band": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pridať pásmo"
+          }
+        }
+      }
+    },
+    "Add band (or double-click the graph)": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pridať pásmo (alebo dvakrát kliknite do grafu)"
+          }
+        }
+      }
+    },
+    "Advanced": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokročilý"
+          }
+        }
+      }
+    },
+    "An entry also covers the app's helper processes. You can also right-click an app in the popover.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Položka platí aj pre pomocné procesy aplikácie. Aplikáciu môžete vylúčiť aj pravým kliknutím v okne Calmix."
+          }
+        }
+      }
+    },
+    "Apps": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikácie"
+          }
+        }
+      }
+    },
+    "Apps appear here while they make sound.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aplikácie sa tu zobrazia, keď prehrávajú zvuk."
+          }
+        }
+      }
+    },
+    "Audio could not start": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk sa nepodarilo spustiť"
+          }
+        }
+      }
+    },
+    "Auto-load": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky načítať"
+          }
+        }
+      }
+    },
+    "Band %lld": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pásmo %lld"
+          }
+        }
+      }
+    },
+    "Band %lld, %@, %@": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pásmo %1$lld, %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "Band %lld: %@, %@": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pásmo %1$lld: %2$@, %3$@"
+          }
+        }
+      }
+    },
+    "Band enabled": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pásmo zapnuté"
+          }
+        }
+      }
+    },
+    "Bass": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "basy"
+          }
+        }
+      }
+    },
+    "Bass +": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basy +"
+          }
+        }
+      }
+    },
+    "Bell": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvon"
+          }
+        }
+      }
+    },
+    "Built-in": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vstavané"
+          }
+        }
+      }
+    },
+    "Bundle ID, for example com.example.app": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundle ID, napríklad com.example.app"
+          }
+        }
+      }
+    },
+    "By default, Calmix pauses the EQ while an app uses the microphone. Call apps are never processed.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calmix predvolene pozastaví ekvalizér, keď aplikácia používa mikrofón. Aplikácie na hovory Calmix nikdy nespracúva."
+          }
+        }
+      }
+    },
+    "Bypassed": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vypnuté"
+          }
+        }
+      }
+    },
+    "Call in %@": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hovor v aplikácii %@"
+          }
+        }
+      }
+    },
+    "Calmix EQ": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekvalizér Calmix"
+          }
+        }
+      }
+    },
+    "Calmix lowers the level by this amount, so boosts never clip.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calmix zníži úroveň o túto hodnotu, aby zosilnenie nikdy neskreslilo zvuk."
+          }
+        }
+      }
+    },
+    "Calmix never processes these apps": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calmix tieto aplikácie nikdy nespracúva"
+          }
+        }
+      }
+    },
+    "Calmix, equalizer off": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calmix, ekvalizér vypnutý"
+          }
+        }
+      }
+    },
+    "Calmix, equalizer on": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calmix, ekvalizér zapnutý"
+          }
+        }
+      }
+    },
+    "Calmix, paused for a call": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calmix, pozastavený počas hovoru"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zrušiť"
+          }
+        }
+      }
+    },
+    "Connect speakers or headphones.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pripojte reproduktory alebo slúchadlá."
+          }
+        }
+      }
+    },
+    "Current output": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktuálny výstup"
+          }
+        }
+      }
+    },
+    "Dashed line = cut instead of boost. **Width (Q)**: a high value is narrow, a low value is wide. **Slope**: how steep the edge is. Cut filters have no gain.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prerušovaná čiara = zníženie namiesto zosilnenia. **Šírka (Q)**: vysoká hodnota je úzka, nízka hodnota je široká. **Strmosť**: ako strmý je okraj. Orezávacie filtre nemajú zisk."
+          }
+        }
+      }
+    },
+    "Delete Preset": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vymazať predvoľbu"
+          }
+        }
+      }
+    },
+    "Device Presets…": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predvoľby zariadení…"
+          }
+        }
+      }
+    },
+    "Devices": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zariadenia"
+          }
+        }
+      }
+    },
+    "Devices without a link use the last preset. Virtual devices such as BlackHole are not listed.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zariadenia bez prepojenia použijú poslednú predvoľbu. Virtuálne zariadenia, napríklad BlackHole, tu nie sú."
+          }
+        }
+      }
+    },
+    "EQ paused so voices sound natural. It resumes when the call ends.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekvalizér je pozastavený, aby hlasy zneli prirodzene. Po hovore sa znova zapne."
+          }
+        }
+      }
+    },
+    "Editor mode": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Režim editora"
+          }
+        }
+      }
+    },
+    "Equalizer curve": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Krivka ekvalizéra"
+          }
+        }
+      }
+    },
+    "Equalizer on": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekvalizér zapnutý"
+          }
+        }
+      }
+    },
+    "Exclude from Processing (Call-Safe)": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vylúčiť zo spracovania (bezpečné pre hovory)"
+          }
+        }
+      }
+    },
+    "Excluded Apps": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vylúčené aplikácie"
+          }
+        }
+      }
+    },
+    "Excluded · call-safe": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vylúčené · pre hovory"
+          }
+        }
+      }
+    },
+    "Filter type": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typ filtra"
+          }
+        }
+      }
+    },
+    "Filter types": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Typy filtrov"
+          }
+        }
+      }
+    },
+    "Flat": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rovný"
+          }
+        }
+      }
+    },
+    "Frequency": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frekvencia"
+          }
+        }
+      }
+    },
+    "Gain": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zisk"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Všeobecné"
+          }
+        }
+      }
+    },
+    "Graph range": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rozsah grafu"
+          }
+        }
+      }
+    },
+    "Headroom %@ dB · auto": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezerva %@ dB · auto"
+          }
+        }
+      }
+    },
+    "Headroom 0 dB": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezerva 0 dB"
+          }
+        }
+      }
+    },
+    "High cut": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orezanie výšok"
+          }
+        }
+      }
+    },
+    "High shelf": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Výškový šelf"
+          }
+        }
+      }
+    },
+    "In call · EQ off": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hovor · EQ vypnutý"
+          }
+        }
+      }
+    },
+    "Keep EQ On During Calls": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nechať ekvalizér zapnutý počas hovorov"
+          }
+        }
+      }
+    },
+    "Keep EQ on": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nechať EQ zapnutý"
+          }
+        }
+      }
+    },
+    "Keep the EQ on during calls": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nechať ekvalizér zapnutý počas hovorov"
+          }
+        }
+      }
+    },
+    "Linked to %@": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepojené so zariadením %@"
+          }
+        }
+      }
+    },
+    "Load this preset when the device becomes the output": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Načítať túto predvoľbu, keď sa zariadenie stane výstupom"
+          }
+        }
+      }
+    },
+    "Low cut": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orezanie basov"
+          }
+        }
+      }
+    },
+    "Low shelf": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basový šelf"
+          }
+        }
+      }
+    },
+    "Manage Excluded Apps…": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spravovať vylúčené aplikácie…"
+          }
+        }
+      }
+    },
+    "Max %lld bands": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Najviac %lld pásiem"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viac"
+          }
+        }
+      }
+    },
+    "Mute %@": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stlmiť %@"
+          }
+        }
+      }
+    },
+    "Muted": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stlmené"
+          }
+        }
+      }
+    },
+    "My presets": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moje predvoľby"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Názov"
+          }
+        }
+      }
+    },
+    "No linked devices yet. Choose a preset in the popover and click “Use for this device”.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zatiaľ nie sú prepojené žiadne zariadenia. Vyberte predvoľbu v okne Calmix a kliknite na „Použiť pre toto zariadenie“."
+          }
+        }
+      }
+    },
+    "No output device": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Žiadne výstupné zariadenie"
+          }
+        }
+      }
+    },
+    "Not linked to %@": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nie je prepojené so zariadením %@"
+          }
+        }
+      }
+    },
+    "Nothing is playing": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nič sa neprehráva"
+          }
+        }
+      }
+    },
+    "Open Calmix at login": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvoriť Calmix po prihlásení"
+          }
+        }
+      }
+    },
+    "Output": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Výstup"
+          }
+        }
+      }
+    },
+    "Output device": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Výstupné zariadenie"
+          }
+        }
+      }
+    },
+    "Paused for call": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozastavené počas hovoru"
+          }
+        }
+      }
+    },
+    "Peak": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "špička"
+          }
+        }
+      }
+    },
+    "Preset": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predvoľba"
+          }
+        }
+      }
+    },
+    "Preset per output device": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predvoľba pre každé výstupné zariadenie"
+          }
+        }
+      }
+    },
+    "Process with Calmix": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spracovať v Calmixe"
+          }
+        }
+      }
+    },
+    "Quit Calmix": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ukončiť Calmix"
+          }
+        }
+      }
+    },
+    "Raises or lowers a range around the frequency.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvýši alebo zníži rozsah okolo frekvencie."
+          }
+        }
+      }
+    },
+    "Raises or lowers everything above the frequency.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvýši alebo zníži všetko nad frekvenciou."
+          }
+        }
+      }
+    },
+    "Raises or lowers everything below the frequency.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvýši alebo zníži všetko pod frekvenciou."
+          }
+        }
+      }
+    },
+    "Remove %@": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odstrániť %@"
+          }
+        }
+      }
+    },
+    "Remove band": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odstrániť pásmo"
+          }
+        }
+      }
+    },
+    "Remove band (⌫)": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odstrániť pásmo (⌫)"
+          }
+        }
+      }
+    },
+    "Removes hiss and harshness above the frequency.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odstráni šum a ostrosť nad frekvenciou."
+          }
+        }
+      }
+    },
+    "Removes hiss and harshness above the frequency. Cut filters have no gain: they only remove.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odstráni šum a ostrosť nad frekvenciou. Orezávacie filtre nemajú zisk: iba odstraňujú."
+          }
+        }
+      }
+    },
+    "Removes rumble below the frequency.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odstráni hukot pod frekvenciou."
+          }
+        }
+      }
+    },
+    "Removes rumble below the frequency. Cut filters have no gain: they only remove.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odstráni hukot pod frekvenciou. Orezávacie filtre nemajú zisk: iba odstraňujú."
+          }
+        }
+      }
+    },
+    "Reset Volume": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obnoviť hlasitosť"
+          }
+        }
+      }
+    },
+    "Resonance (Q)": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rezonancia (Q)"
+          }
+        }
+      }
+    },
+    "Restore Default Call Apps": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obnoviť predvolené aplikácie na hovory"
+          }
+        }
+      }
+    },
+    "Retry": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skúsiť znova"
+          }
+        }
+      }
+    },
+    "Revert Changes": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vrátiť zmeny"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložiť"
+          }
+        }
+      }
+    },
+    "Save as New Preset": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložiť ako novú predvoľbu"
+          }
+        }
+      }
+    },
+    "Save as New Preset…": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uložiť ako novú predvoľbu…"
+          }
+        }
+      }
+    },
+    "Save this preset and load it each time this output device is selected.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uloží túto predvoľbu a načíta ju vždy, keď vyberiete toto výstupné zariadenie."
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nastavenia"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nastavenia…"
+          }
+        }
+      }
+    },
+    "Settings… (⌘,)": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nastavenia… (⌘,)"
+          }
+        }
+      }
+    },
+    "Show all apps": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobraziť všetky aplikácie"
+          }
+        }
+      }
+    },
+    "Simple": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jednoduchý"
+          }
+        }
+      }
+    },
+    "Slope (Q)": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strmosť (Q)"
+          }
+        }
+      }
+    },
+    "Sound Settings…": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nastavenia zvuku…"
+          }
+        }
+      }
+    },
+    "Sound plays without Calmix. If it stays like this, run “sudo killall coreaudiod” in Terminal.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk hrá bez Calmixu. Ak to tak zostane, spustite v Termináli „sudo killall coreaudiod“."
+          }
+        }
+      }
+    },
+    "Treble": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "výšky"
+          }
+        }
+      }
+    },
+    "Treble +": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Výšky +"
+          }
+        }
+      }
+    },
+    "Turn EQ Off": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vypnúť ekvalizér"
+          }
+        }
+      }
+    },
+    "Turn EQ On": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapnúť ekvalizér"
+          }
+        }
+      }
+    },
+    "Turn Equalizer Off": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vypnúť ekvalizér"
+          }
+        }
+      }
+    },
+    "Turn Equalizer On": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapnúť ekvalizér"
+          }
+        }
+      }
+    },
+    "Turn the EQ on or off": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapnúť alebo vypnúť ekvalizér"
+          }
+        }
+      }
+    },
+    "Turn this band on or off": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zapnúť alebo vypnúť toto pásmo"
+          }
+        }
+      }
+    },
+    "Unmute %@": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zrušiť stlmenie %@"
+          }
+        }
+      }
+    },
+    "Use for This Device": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použiť pre toto zariadenie"
+          }
+        }
+      }
+    },
+    "Use for this device": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Použiť pre toto zariadenie"
+          }
+        }
+      }
+    },
+    "Vocal": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hlas"
+          }
+        }
+      }
+    },
+    "What do the filter types do?": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čo robia typy filtrov?"
+          }
+        }
+      }
+    },
+    "Width (Q)": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Šírka (Q)"
+          }
+        }
+      }
+    },
+    "gentle": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mierna"
+          }
+        }
+      }
+    },
+    "high-pass": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hornopriepustný"
+          }
+        }
+      }
+    },
+    "low-pass": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "dolnopriepustný"
+          }
+        }
+      }
+    },
+    "macOS audio does not respond": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zvuk systému macOS nereaguje"
+          }
+        }
+      }
+    },
+    "medium": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stredná"
+          }
+        }
+      }
+    },
+    "n/a": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "n/a"
+          }
+        }
+      }
+    },
+    "n/a — cut filters only remove": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "n/a — orezávacie filtre iba odstraňujú"
+          }
+        }
+      }
+    },
+    "narrow": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "úzka"
+          }
+        }
+      }
+    },
+    "only removes": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iba odstraňuje"
+          }
+        }
+      }
+    },
+    "steep": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "strmá"
+          }
+        }
+      }
+    },
+    "wide": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "široká"
+          }
+        }
+      }
+    },
+    "— Edited": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "— upravené"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

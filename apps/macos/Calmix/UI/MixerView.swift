@@ -1,94 +1,71 @@
-import AppKit
 import CalmixCore
 import SwiftUI
 
-/// Apps that play audio now. Right-click a row to exclude the app from processing (ADR-0004).
-/// Per-app volume comes in the next step (per-process taps).
+/// Apps that play audio now, with volume, meter and mute (mockup "APPS" section).
 struct MixerView: View {
     @Bindable var model: AppModel
-
-    private var rows: [MixerRow] {
-        var seen = Set<String>()
-        return model.audio.playingProcesses.compactMap { MixerRow(process: $0) }
-            .filter { seen.insert($0.appID).inserted }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-    }
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
+        let apps = model.displayMixerApps
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("APPS").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-                Text("\(rows.count) playing").font(.caption2).foregroundStyle(.tertiary)
-            }
-            if rows.isEmpty {
-                Text("No app plays audio now.")
-                    .font(.caption).foregroundStyle(.tertiary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
-                    .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
-            } else {
-                VStack(spacing: 0) {
-                    ForEach(rows) { row in
-                        rowView(row)
-                        if row.id != rows.last?.id { Divider().padding(.leading, 40) }
-                    }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("Apps")
+                    .font(.system(size: 11, weight: .semibold))
+                    .tracking(0.55)
+                    .textCase(.uppercase)
+                    .foregroundStyle(Theme.label3)
+                if !apps.isEmpty {
+                    Text("\(apps.count) active").font(.system(size: 11)).foregroundStyle(Theme.label3)
                 }
-                .background(.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10))
+                Spacer()
+                // TODO: needs a model API that lists all audio apps, not only the playing ones.
+                Button { openSettings() } label: { Text("Show all apps") }
+                    .buttonStyle(.plain)
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(Theme.label2)
+            }
+            .padding(.horizontal, 2)
+
+            Group {
+                if apps.isEmpty {
+                    empty
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(apps) { app in
+                            MixerRowView(model: model, app: app)
+                                .overlay(alignment: .top) {
+                                    if app.id != apps.first?.id {
+                                        Rectangle().fill(Theme.separator).frame(height: 0.5).padding(.leading, 48).padding(.trailing, 10)
+                                    }
+                                }
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            .background(Theme.card, in: RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: Theme.cardRadius, style: .continuous).strokeBorder(Theme.cardStroke, lineWidth: 0.5)
             }
         }
     }
 
-    private func rowView(_ row: MixerRow) -> some View {
-        let excluded = ExclusionRules.isExcluded(row.bundleID, roots: model.library.excludedApps)
-        return HStack(spacing: 10) {
-            Image(nsImage: row.icon).resizable().frame(width: 22, height: 22).accessibilityHidden(true)
-            Text(row.name).font(.callout).lineLimit(1)
-            Spacer()
-            if excluded {
-                Label("Excluded · call-safe", systemImage: "checkmark.shield.fill")
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(.green)
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(.green.opacity(0.12), in: Capsule())
-            } else {
-                Text("EQ").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
-            }
+    private var empty: some View {
+        VStack(spacing: 4) {
+            Image(systemName: "speaker.wave.2")
+                .font(.system(size: 16))
+                .foregroundStyle(Theme.label2)
+                .frame(width: 40, height: 40)
+                .background(Theme.fill2, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .padding(.bottom, 4)
+            Text("Nothing is playing").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.label)
+            Text("Apps appear here while they make sound.")
+                .font(.system(size: 11.5))
+                .foregroundStyle(Theme.label2)
+                .multilineTextAlignment(.center)
         }
-        .padding(.horizontal, 10).padding(.vertical, 7)
-        .contentShape(Rectangle())
-        .contextMenu {
-            if let root = model.library.excludedApps.first(where: { ExclusionRules.matches(row.bundleID, root: $0) }) {
-                Button("Process with Calmix") { model.setExcluded(root, excluded: false) }
-            } else {
-                Button("Exclude from Processing (Call-Safe)") { model.setExcluded(row.appID, excluded: true) }
-            }
-            SettingsLink { Text("Manage Excluded Apps…") }
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityHint("Open the context menu to exclude or include this app")
-    }
-}
-
-/// One app in the mixer. Helper processes are shown as their parent app.
-struct MixerRow: Identifiable {
-    let id: String
-    let appID: String
-    let bundleID: String
-    let name: String
-    let icon: NSImage
-
-    init?(process: AudioProcessInfo) {
-        bundleID = process.bundleID
-        let app = NSRunningApplication(processIdentifier: process.pid)
-        // Map "com.google.Chrome.helper" to the running app "com.google.Chrome".
-        let parent = NSWorkspace.shared.runningApplications.first { candidate in
-            guard let id = candidate.bundleIdentifier, candidate.activationPolicy == .regular else { return false }
-            return ExclusionRules.matches(process.bundleID, root: id)
-        }
-        let owner = parent ?? app
-        appID = owner?.bundleIdentifier ?? process.bundleID
-        id = appID
-        name = owner?.localizedName ?? process.bundleID
-        icon = owner?.icon ?? NSWorkspace.shared.icon(for: .application)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 18).padding(.horizontal, 18)
     }
 }

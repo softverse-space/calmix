@@ -41,6 +41,9 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     @objc private func clicked(_ sender: NSStatusBarButton) {
         if NSApp.currentEvent?.type == .rightMouseUp {
             showMenu()
+        } else if NSApp.currentEvent?.modifierFlags.contains(.option) == true {
+            // Option-click toggles bypass without opening the popover (design direction §Menu-bar icon).
+            model.isEnabled.toggle()
         } else if popover.isShown {
             popover.performClose(nil)
         } else {

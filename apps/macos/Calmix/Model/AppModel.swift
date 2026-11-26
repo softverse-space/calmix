@@ -7,6 +7,8 @@ import Observation
 @MainActor
 @Observable
 final class AppModel {
+    /// UI only: sample state for the debug snapshot renderer. Nil in normal use.
+    var previewState: PreviewState?
     let audio = AudioController()
     private(set) var library: CalmixLibrary
     /// The preset that plays now, with unsaved edits.
@@ -25,11 +27,13 @@ final class AppModel {
     }
     @ObservationIgnored let spectrum = SpectrumAnalyzer()
 
-    @ObservationIgnored private let store = LibraryStore(url: LibraryStore.defaultURL())
+    @ObservationIgnored private let store: LibraryStore
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
-    init() {
+    /// - Parameter libraryURL: The library file. The snapshot renderer uses a temporary file.
+    init(libraryURL: URL = LibraryStore.defaultURL()) {
+        store = LibraryStore(url: libraryURL)
         let library = store.load()
         self.library = library
         preset = library.preset(id: library.defaultPresetID) ?? EQPreset.builtIn[0]

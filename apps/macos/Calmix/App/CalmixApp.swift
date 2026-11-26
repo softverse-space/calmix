@@ -18,6 +18,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: StatusItemController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        // Visual checks without audio: render the popover to PNG files and quit.
+        if let directory = SnapshotRenderer.directory(from: CommandLine.arguments) {
+            SnapshotRenderer.run(into: directory)
+            return
+        }
+        #endif
         // One instance only. Two global taps capture each other (spike 2).
         let others = NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "")
             .filter { $0 != .current }
