@@ -6,9 +6,13 @@ public struct AudioProcessInfo: Hashable, Sendable {
     public var bundleID: String
     public var isRunningInput: Bool
     public var isRunningOutput: Bool
+    /// The Core Audio process object. A tap must list it: `CATapDescription.bundleIDs` does not match
+    /// helper processes such as "Google Chrome Helper" (ADR-0015).
+    public var objectID: UInt32
 
-    public init(pid: Int32, bundleID: String, isRunningInput: Bool, isRunningOutput: Bool) {
+    public init(pid: Int32, bundleID: String, isRunningInput: Bool, isRunningOutput: Bool, objectID: UInt32 = 0) {
         self.pid = pid
+        self.objectID = objectID
         self.bundleID = bundleID
         self.isRunningInput = isRunningInput
         self.isRunningOutput = isRunningOutput

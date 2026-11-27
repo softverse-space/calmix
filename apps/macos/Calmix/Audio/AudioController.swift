@@ -230,10 +230,22 @@ final class AudioController {
         seenExclusions.formUnion(ExclusionRules.tapExclusions(roots: excludedApps, processes: processes))
         // Drop entries that the user removed from the list.
         seenExclusions = seenExclusions.filter { ExclusionRules.isExcluded($0, roots: excludedApps) }
-        let exclusions = seenExclusions.sorted()
+        // Taps list the live process objects too: `bundleIDs` alone misses helpers (ADR-0015).
+        let me = getpid()
+        let others = processes.filter { $0.pid != me && !$0.bundleID.isEmpty && $0.objectID != 0 }
+        let exclusions = TapTarget(
+            bundleIDs: seenExclusions.sorted(),
+            processes: others.filter { ExclusionRules.isExcluded($0.bundleID, roots: excludedApps) }.map(\.objectID).sorted())
         let appIDs = Array(appOrder.filter { !ExclusionRules.isExcluded($0, roots: excludedApps) }
             .prefix(RealtimeEngine.maxTaps - 1))
-        let appTaps = appIDs.map { (knownApps[$0] ?? []).filter { !ExclusionRules.isExcluded($0, roots: excludedApps) }.sorted() }
+        let appTaps = appIDs.map { appID in
+            let ids = (knownApps[appID] ?? []).filter { !ExclusionRules.isExcluded($0, roots: excludedApps) }
+            let objects = others.filter { p in
+                (ids.contains(p.bundleID) || ExclusionRules.matches(p.bundleID, root: appID))
+                    && !ExclusionRules.isExcluded(p.bundleID, roots: excludedApps)
+            }
+            return TapTarget(bundleIDs: ids.sorted(), processes: objects.map(\.objectID).sorted())
+        }
         let wantedTaps = probeMode ? [] : appTaps
         if !forceRebuild, let graph, graph.device.uid == device.uid, graph.excluded == exclusions,
            graph.appTaps == wantedTaps, graph.isProbe == probeMode {
@@ -250,7 +262,7 @@ final class AudioController {
             graphAppIDs = probeMode ? [] : appIDs
             publish()
             status = .running
-            log.notice("Running on \(device.name, privacy: .public), \(exclusions.count) exclusions, \(appTaps.count) app taps, build \(self.rebuildCount)")
+            log.notice("Running on \(device.name, privacy: .public), \(exclusions.processes.count) excluded processes, \(appTaps.count) app taps (\(appTaps.map { "\($0.processes.count)" }.joined(separator: "/"), privacy: .public) processes), build \(self.rebuildCount)")
         } catch {
             graph = nil
             log.error("Start failed: \(String(describing: error), privacy: .public)")

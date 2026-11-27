@@ -45,6 +45,7 @@ struct ValueBox: View {
         }
         .contentShape(Rectangle())
         .focusable(isAvailable && !isEditing)
+        .focusEffectDisabled()
         .focused($isFocused)
         .gesture(scrub, isEnabled: isAvailable && !isEditing)
         .simultaneousGesture(TapGesture(count: 2).onEnded { startEditing() }, isEnabled: isAvailable)

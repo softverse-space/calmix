@@ -65,6 +65,7 @@ struct VolumeMeterSlider: View {
         .frame(height: 16)
         .opacity(isEnabled ? 1 : 0.5)
         .focusable(isEnabled)
+        .focusEffectDisabled()
         .focused($isFocused)
         .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
             let step = press.modifiers.contains(.shift) ? 0.10 : 0.02

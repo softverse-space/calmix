@@ -61,6 +61,7 @@ struct GraphicSlider: View {
         })
         .simultaneousGesture(TapGesture(count: 2).onEnded { onChange(0) })
         .focusable()
+        .focusEffectDisabled()
         .focused($isFocused)
         .focusEffectDisabled()
         .onKeyPress(keys: [.upArrow, .downArrow, .rightArrow, .leftArrow, "0"]) { press in

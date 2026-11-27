@@ -74,7 +74,8 @@ enum CoreAudio {
                 pid: (try? value(id, kAudioProcessPropertyPID, initial: pid_t(0))) ?? 0,
                 bundleID: string(id, kAudioProcessPropertyBundleID) ?? "",
                 isRunningInput: ((try? value(id, kAudioProcessPropertyIsRunningInput, initial: UInt32(0))) ?? 0) != 0,
-                isRunningOutput: ((try? value(id, kAudioProcessPropertyIsRunningOutput, initial: UInt32(0))) ?? 0) != 0)
+                isRunningOutput: ((try? value(id, kAudioProcessPropertyIsRunningOutput, initial: UInt32(0))) ?? 0) != 0,
+                objectID: id)
         }
     }
 }
