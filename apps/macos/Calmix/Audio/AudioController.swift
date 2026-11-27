@@ -327,10 +327,26 @@ final class AudioController {
         }
     }
 
-    /// The probe got no sound for 3 s while apps play.
+    /// True after a tap delivered sound in this run: the permission is granted (ADR-0016).
+    @ObservationIgnored private var permissionConfirmed = false
+    /// True when a tap delivered sound in an earlier run.
+    @ObservationIgnored private var permissionConfirmedBefore = UserDefaults.standard.bool(forKey: "audioCaptureConfirmed")
+
+    /// The probe got no sound while apps play. An app can keep its output open and play silence
+    /// (Spotify when paused), so after an earlier confirmation the probe waits longer (ADR-0016).
     private var probeLooksDenied: Bool {
         guard let graph, graph.isProbe, let start = graphStartedAt else { return false }
-        return Date().timeIntervalSince(start) > 3 && !engine.hasSignal.load(ordering: .relaxed) && tappedAppPlays
+        let wait: TimeInterval = permissionConfirmedBefore ? 30 : 3
+        return Date().timeIntervalSince(start) > wait && !engine.hasSignal.load(ordering: .relaxed) && tappedAppPlays
+    }
+
+    private func confirmPermission() {
+        guard !permissionConfirmed else { return }
+        permissionConfirmed = true
+        if !permissionConfirmedBefore {
+            permissionConfirmedBefore = true
+            UserDefaults.standard.set(true, forKey: "audioCaptureConfirmed")
+        }
     }
 
     /// Two jobs:
@@ -341,6 +357,7 @@ final class AudioController {
     private func watchdog() {
         guard let graph, let start = graphStartedAt else { return }
         let hadSignal = engine.hasSignal.load(ordering: .relaxed)
+        if hadSignal { confirmPermission() }
         if graph.isProbe {
             if hadSignal {
                 log.notice("Probe got sound. Back to the real graph.")
@@ -353,7 +370,8 @@ final class AudioController {
             return
         }
         if !hadSignal {
-            if Date().timeIntervalSince(start) > 3, tappedAppPlays {
+            // Silence with a confirmed permission means the apps play silence. Do not probe.
+            if !permissionConfirmed, Date().timeIntervalSince(start) > 3, tappedAppPlays {
                 log.notice("Real graph got no sound in 3 s while apps play. Switch to the probe.")
                 probeMode = true
                 forceRebuild = true

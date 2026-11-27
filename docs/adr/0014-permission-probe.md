@@ -1,6 +1,6 @@
 # ADR-0014: Detect a missing audio permission with a non-muting probe
 
-- **Status:** Accepted
+- **Status:** Accepted (amended by ADR-0016)
 - **Date:** 2026-11-27
 - **Decided by:** Henrich Neuschl
 

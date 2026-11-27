@@ -19,3 +19,4 @@ Each decision is a separate file. [ADR-0001](0001-record-decisions-in-adr.md) gi
 | [0013](0013-popover-controls-and-snapshots.md) | Popover uses quiet custom controls and a debug snapshot renderer | Proposed |
 | [0014](0014-permission-probe.md) | Detect a missing audio permission with a non-muting probe | Accepted |
 | [0015](0015-taps-list-process-objects.md) | Taps list process objects, not only bundle IDs | Accepted |
+| [0016](0016-probe-only-until-first-sound.md) | The permission probe runs only until the first sound | Accepted |
