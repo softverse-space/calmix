@@ -12,6 +12,7 @@ actor AudioWorker {
 
     private var graph: TapGraph?
     private var listening = false
+    private var processCache: [AudioObjectID: (pid: pid_t, bundleID: String)] = [:]
 
     struct Snapshot: Sendable {
         var device: OutputDevice?
@@ -38,7 +39,7 @@ actor AudioWorker {
 
     func snapshot(includeDevices: Bool) -> Snapshot {
         Snapshot(device: CoreAudio.defaultOutputDevice().flatMap(OutputDevice.init(id:)),
-                 processes: CoreAudio.audioProcesses(),
+                 processes: CoreAudio.audioProcesses(cache: &processCache),
                  outputDevices: includeDevices ? Self.outputDevices() : nil)
     }
 

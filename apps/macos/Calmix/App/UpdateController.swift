@@ -34,6 +34,16 @@ final class UpdateController {
         return !feed.trimmingCharacters(in: .whitespaces).isEmpty && !key.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
+    /// Daily automatic check. Sparkle stores the value in the user defaults.
+    var automaticallyChecks: Bool {
+        get { access(keyPath: \.automaticallyChecks); return controller?.updater.automaticallyChecksForUpdates ?? false }
+        set {
+            withMutation(keyPath: \.automaticallyChecks) { controller?.updater.automaticallyChecksForUpdates = newValue }
+        }
+    }
+
+    var lastCheck: Date? { controller?.updater.lastUpdateCheckDate }
+
     func checkForUpdates() {
         guard let controller else { return }
         NSApp.activate()

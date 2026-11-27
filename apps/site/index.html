@@ -1,0 +1,664 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calmix – equalizer for the Mac menu bar</title>
+<meta name="description" content="Calmix is a free, open-source system-wide equalizer and per-app volume mixer for the macOS menu bar. It does not process calls and sends no telemetry.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0918" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Cdefs%3E%3ClinearGradient id='g'%3E%3Cstop offset='0' stop-color='%23FF9F0A'/%3E%3Cstop offset='.2' stop-color='%23FF375F'/%3E%3Cstop offset='.4' stop-color='%23BF5AF2'/%3E%3Cstop offset='.6' stop-color='%235E5CE6'/%3E%3Cstop offset='.8' stop-color='%230A84FF'/%3E%3Cstop offset='1' stop-color='%2364D2FF'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='60' y='60' width='904' height='904' rx='220' fill='%23161233'/%3E%3Cpath d='M180 610C315 610 365 340 485 340s180 320 300 320c40 0 62-62 84-62' fill='none' stroke='url(%23g)' stroke-width='70' stroke-linecap='round'/%3E%3Ccircle cx='485' cy='340' r='70' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  /* Calmix site. Visual language from docs/design/design-direction.md:
+     "Quiet Glass, Loud Signal". The chrome stays calm and monochrome.
+     Colour appears only where it means sound: the frequency ramp
+     (warm bass to cool treble) on the curve, the spectrum and the band dots.
+     The page loads no fonts, no scripts and no images. */
+  :root {
+    color-scheme: light;
+    --bg: #f5f5f7;
+    --surface: #ffffff;
+    --raised: #ececf1;
+    --text: #1d1d1f;
+    --muted: #55555c;
+    --line: rgba(0, 0, 0, .10);
+    --link: #0058c4;
+    --btn: #0062d6;
+    --btn-hover: #0053b8;
+    --on-btn: #ffffff;
+    --focus: #0062d6;
+    --call: #1e7e34;
+    --call-tint: rgba(40, 167, 69, .12);
+    --shadow: 0 1px 2px rgba(0, 0, 0, .05), 0 12px 32px -10px rgba(20, 16, 60, .18);
+    --hue-0: #F08A00; --hue-1: #F2295A; --hue-2: #A845D6; --hue-3: #5856D6; --hue-4: #007AFF; --hue-5: #1FA2D6;
+    --ramp: linear-gradient(90deg, var(--hue-0), var(--hue-1) 20%, var(--hue-2) 40%, var(--hue-3) 60%, var(--hue-4) 80%, var(--hue-5));
+
+    /* popover rendition: tokens from mockup.html */
+    --desk: radial-gradient(60% 70% at 85% 110%, #ffd59a 0%, transparent 60%),
+            radial-gradient(70% 60% at 10% 100%, #6fd0e8 0%, transparent 65%),
+            radial-gradient(80% 80% at 70% 10%, #f2b6d8 0%, transparent 70%),
+            linear-gradient(160deg, #8fb6ff, #c9c3f0 120%);
+    --menubar-bg: rgba(255, 255, 255, .45);
+    --menubar-fg: rgba(0, 0, 0, .86);
+    --pop-bg: rgba(246, 246, 248, .82);
+    --pop-stroke: rgba(255, 255, 255, .7);
+    --pop-shadow: 0 0 0 .5px rgba(0, 0, 0, .18), 0 24px 60px -12px rgba(0, 0, 0, .28), 0 8px 20px -8px rgba(0, 0, 0, .18);
+    --card: rgba(255, 255, 255, .6);
+    --graph-bg: rgba(255, 255, 255, .7);
+    --label: rgba(0, 0, 0, .86);
+    --label-2: rgba(60, 60, 67, .72);
+    --fill-1: rgba(0, 0, 0, .05);
+    --fill-2: rgba(0, 0, 0, .08);
+    --fill-3: rgba(0, 0, 0, .12);
+    --grid: rgba(0, 0, 0, .06);
+    --grid-strong: rgba(0, 0, 0, .16);
+    --node-ring: #ffffff;
+    --spectrum-alpha: .38;
+
+    --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, "Helvetica Neue", sans-serif;
+    --display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    --ease-out: cubic-bezier(.2, .8, .2, 1);
+    --radius: 20px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #0b0918; --surface: #15122b; --raised: #1f1b3b; --text: #f2f1f8; --muted: #b0aec6;
+      --line: rgba(255, 255, 255, .11); --link: #7ab8ff; --btn: #0a6cdb; --btn-hover: #1a7ae6; --focus: #7ab8ff;
+      --call: #30d158; --call-tint: rgba(48, 209, 88, .14);
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 32px -10px rgba(0, 0, 0, .6);
+      --hue-0: #FF9F0A; --hue-1: #FF375F; --hue-2: #BF5AF2; --hue-3: #5E5CE6; --hue-4: #0A84FF; --hue-5: #64D2FF;
+      --desk: radial-gradient(60% 70% at 85% 110%, #f06b3b 0%, transparent 60%),
+              radial-gradient(70% 60% at 10% 100%, #0c4a7a 0%, transparent 65%),
+              radial-gradient(80% 80% at 70% 10%, #3a1d5c 0%, transparent 70%),
+              linear-gradient(160deg, #1b1340, #07060f 120%);
+      --menubar-bg: rgba(20, 20, 28, .42); --menubar-fg: rgba(255, 255, 255, .92);
+      --pop-bg: rgba(28, 28, 32, .78); --pop-stroke: rgba(255, 255, 255, .14);
+      --pop-shadow: 0 0 0 .5px rgba(0, 0, 0, .8), 0 24px 60px -10px rgba(0, 0, 0, .65), 0 8px 20px -6px rgba(0, 0, 0, .5);
+      --card: rgba(255, 255, 255, .055); --graph-bg: rgba(0, 0, 0, .30);
+      --label: rgba(255, 255, 255, .92); --label-2: rgba(235, 235, 245, .66);
+      --fill-1: rgba(255, 255, 255, .06); --fill-2: rgba(255, 255, 255, .10); --fill-3: rgba(255, 255, 255, .16);
+      --grid: rgba(255, 255, 255, .06); --grid-strong: rgba(255, 255, 255, .16); --node-ring: rgba(255, 255, 255, .95);
+      --spectrum-alpha: .40;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.55 var(--sans); -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  a { color: var(--link); text-underline-offset: 3px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+  svg { display: block; }
+  code, .num { font-family: var(--mono); font-size: .9em; }
+  h1, h2, h3 { font-family: var(--display); line-height: 1.15; margin: 0; text-wrap: balance; }
+  h2 { font-size: clamp(28px, 5vw, 40px); letter-spacing: -.02em; font-weight: 700; }
+  h3 { font-size: 19px; letter-spacing: -.01em; font-weight: 600; }
+  p { margin: 0; }
+  .wrap { width: min(1120px, 100% - 32px); margin-inline: auto; }
+  .skip { position: absolute; left: 16px; top: -60px; z-index: 100; padding: 10px 14px; border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); }
+  .skip:focus { top: 12px; }
+  .eyebrow { font: 600 13px/1.3 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+  .lead { font-size: clamp(18px, 2.4vw, 21px); color: var(--muted); max-width: 36em; }
+
+  /* ---------- buttons ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 10px 20px; border-radius: 999px;
+    font: 600 16px/1.2 var(--sans); text-decoration: none; white-space: nowrap;
+    transition: background-color .15s var(--ease-out), transform .15s var(--ease-out);
+  }
+  .btn:active { transform: scale(.98); }
+  .btn.primary { background: var(--btn); color: var(--on-btn); }
+  .btn.primary:hover { background: var(--btn-hover); }
+  .btn.ghost { color: var(--text); background: var(--raised); }
+  .btn.ghost:hover { background: var(--line); }
+  .btn svg { width: 18px; height: 18px; flex: none; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(20px) saturate(180%); -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar .wrap { display: flex; align-items: center; gap: 16px; min-height: 56px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; font: 700 17px/1 var(--display); color: var(--text); text-decoration: none; min-height: 44px; }
+  .brand svg { width: 28px; height: 28px; }
+  .topbar nav { margin-left: auto; }
+  .menu { display: flex; gap: 4px; list-style: none; margin: 0; padding: 0; }
+  .menu a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; color: var(--muted); text-decoration: none; font-size: 15px; border-radius: 8px; }
+  .menu a:hover { color: var(--text); }
+  .topbar .btn { min-height: 36px; padding: 8px 16px; font-size: 15px; }
+  @media (max-width: 860px) { .menu { display: none; } .topbar .btn { margin-left: auto; } }
+
+  /* ---------- hero ---------- */
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; padding: 72px 0 56px; }
+  .hero-icon { width: 96px; height: 96px; margin-bottom: 20px; filter: drop-shadow(0 10px 24px rgba(40, 20, 120, .28)); }
+  .hero h1 { font-size: clamp(52px, 9vw, 84px); letter-spacing: -.035em; font-weight: 800; }
+  .hero h1 + .pitch { margin-top: 12px; font: 600 clamp(22px, 3.2vw, 28px)/1.25 var(--display); letter-spacing: -.015em; }
+  .hero .lead { margin-top: 16px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+  .meta { margin-top: 18px; font-size: 14px; color: var(--muted); }
+  .ramp-rule { height: 3px; width: 72px; border-radius: 3px; background: var(--ramp); margin: 18px 0 0; }
+  @media (max-width: 920px) {
+    .hero { grid-template-columns: 1fr; gap: 40px; padding: 48px 0 40px; }
+  }
+
+  /* ---------- desktop + popover rendition ---------- */
+  .stage {
+    position: relative; border-radius: var(--radius); overflow: hidden;
+    background: var(--desk); padding: 0 0 28px; box-shadow: var(--shadow);
+    font: 13px/1.35 var(--sans); color: var(--label);
+  }
+  .stage .bar {
+    display: flex; justify-content: flex-end; align-items: center; gap: 6px;
+    height: 26px; padding: 0 12px; color: var(--menubar-fg); font-size: 12.5px;
+    background: var(--menubar-bg); backdrop-filter: blur(30px); -webkit-backdrop-filter: blur(30px);
+  }
+  .stage .bar .glyph { display: grid; place-items: center; height: 22px; min-width: 30px; border-radius: 5px; background: var(--fill-3); }
+  .stage .bar .glyph svg { width: 22px; height: 16px; }
+  .pop {
+    width: min(360px, calc(100% - 24px)); margin: 10px 12px 0 auto;
+    padding: 12px; border-radius: 16px;
+    background: var(--pop-bg); border: .5px solid var(--pop-stroke); box-shadow: var(--pop-shadow);
+    backdrop-filter: blur(40px) saturate(180%); -webkit-backdrop-filter: blur(40px) saturate(180%);
+    display: grid; gap: 10px;
+  }
+  .pop-head { display: flex; align-items: center; gap: 10px; }
+  .pop-head .tile { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: linear-gradient(135deg, var(--hue-1), var(--hue-3) 60%, var(--hue-4)); }
+  .pop-head .tile svg { width: 18px; height: 14px; }
+  .pop-head b { font-weight: 600; font-size: 13px; display: block; }
+  .pop-head small { color: var(--label-2); font-size: 11.5px; }
+  .switch { margin-left: auto; width: 32px; height: 19px; border-radius: 10px; background: var(--hue-4); position: relative; flex: none; }
+  .switch::after { content: ""; position: absolute; right: 2px; top: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; padding: 2px; border-radius: 8px; background: var(--fill-1); font-size: 12px; text-align: center; }
+  .seg span { padding: 3px 0; border-radius: 6px; color: var(--label-2); }
+  .seg span.on { background: var(--fill-3); color: var(--label); font-weight: 500; }
+  .preset { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; background: var(--card); }
+  .preset span:last-child { color: var(--label-2); font-size: 11.5px; }
+  .graph { border-radius: 10px; background: var(--graph-bg); overflow: hidden; }
+  .graph svg { width: 100%; height: auto; }
+  .pills { display: flex; gap: 4px; flex-wrap: wrap; }
+  .pills span { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; background: var(--fill-1); font: 11px var(--mono); }
+  .pills span.sel { background: var(--fill-3); }
+  .pills i { width: 7px; height: 7px; border-radius: 50%; }
+  .mix { display: grid; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--card); }
+  .mix .cap { font-size: 10.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--label-2); }
+  .row { display: grid; grid-template-columns: 18px 84px 1fr; align-items: center; gap: 8px; font-size: 12px; }
+  .row .ai { width: 18px; height: 18px; border-radius: 5px; }
+  .row .track { height: 4px; border-radius: 2px; background: var(--fill-2); position: relative; }
+  .row .track i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--label-2); }
+  .row .track i::after { content: ""; position: absolute; right: -6px; top: -4px; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .2), 0 1px 2px rgba(0, 0, 0, .3); }
+  .row .callnote { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--call); }
+  .row .callnote::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--call); }
+  .caption { margin-top: 12px; font-size: 14px; color: var(--muted); text-align: center; }
+
+  /* ---------- facts ---------- */
+  .facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .facts li { background: var(--surface); padding: 18px 20px; }
+  .facts b { display: block; font-size: 16px; }
+  .facts span { font-size: 14.5px; color: var(--muted); }
+  @media (max-width: 860px) { .facts { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 480px) { .facts { grid-template-columns: 1fr; } }
+
+  /* ---------- sections ---------- */
+  section.chapter { padding: 88px 0 0; }
+  .head { max-width: 40em; margin-bottom: 36px; }
+  .head p { margin-top: 14px; color: var(--muted); font-size: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 920px) { .grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } section.chapter { padding-top: 64px; } }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .card p { margin-top: 8px; color: var(--muted); font-size: 16px; }
+  .ficon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; margin-bottom: 16px; color: var(--text); background: var(--raised); position: relative; overflow: hidden; }
+  .ficon::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--ramp); }
+  .ficon svg { width: 24px; height: 24px; }
+  .tech { margin-top: 20px; font-size: 15px; color: var(--muted); }
+
+  /* calls */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; }
+  @media (max-width: 860px) { .split { grid-template-columns: 1fr; gap: 32px; } }
+  .checks { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 16px; }
+  .checks li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; }
+  .checks svg { width: 24px; height: 24px; color: var(--call); margin-top: 2px; }
+  .checks b { display: block; }
+  .checks span { color: var(--muted); font-size: 16px; }
+  .callstage { padding: 28px 0; }
+  .callstage .pop { margin: 0 auto; }
+  .banner { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--call-tint); }
+  .banner .ph { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--call); color: #fff; }
+  .banner .ph svg { width: 14px; height: 14px; }
+  .banner b { display: block; font-size: 12.5px; font-weight: 600; }
+  .banner small { color: var(--label-2); font-size: 11.5px; }
+  .graph.dim svg { opacity: .45; }
+
+  /* install */
+  .install { display: grid; grid-template-columns: 1.4fr 1fr; gap: 32px; align-items: start; }
+  @media (max-width: 860px) { .install { grid-template-columns: 1fr; } }
+  .steps { list-style: none; counter-reset: s; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: 40px 1fr; gap: 14px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  .steps li::before { content: counter(s); width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 700 16px/1 var(--display); background: var(--raised); }
+  .steps b { display: block; }
+  .steps span { color: var(--muted); font-size: 16px; }
+  .path { font-weight: 600; color: var(--text); }
+  .req { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .req table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 16px; }
+  .req th, .req td { text-align: left; vertical-align: top; padding: 10px 0; border-top: 1px solid var(--line); }
+  .req th { font-weight: 600; width: 40%; padding-right: 12px; }
+  .req td { color: var(--muted); }
+  .req .btn { width: 100%; }
+
+  /* privacy */
+  .band { margin-top: 88px; padding: 72px 0; background: var(--surface); border-block: 1px solid var(--line); }
+  .band .grid { margin-top: 0; }
+  .band .card { background: var(--bg); }
+  @media (max-width: 600px) { .band { margin-top: 64px; padding: 56px 0; } }
+
+  /* faq */
+  .faq { display: grid; grid-template-columns: 1fr 1.6fr; gap: 40px; }
+  @media (max-width: 860px) { .faq { grid-template-columns: 1fr; gap: 24px; } }
+  details { border-top: 1px solid var(--line); }
+  details:last-child { border-bottom: 1px solid var(--line); }
+  summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 56px; padding: 12px 0; font-weight: 600; cursor: pointer; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: ""; flex: none; width: 10px; height: 10px; border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted); transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s var(--ease-out); }
+  details[open] summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+  details p { padding: 0 0 18px; color: var(--muted); max-width: 40em; }
+  details p + p { margin-top: -8px; }
+
+  /* closing + footer */
+  .closing { margin-top: 88px; text-align: center; }
+  .closing .card { padding: 48px 24px; position: relative; overflow: hidden; }
+  .closing .card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--ramp); }
+  .closing svg.hero-icon { margin: 0 auto 16px; width: 72px; height: 72px; }
+  .closing p { margin: 12px auto 0; color: var(--muted); max-width: 30em; }
+  .closing .actions { justify-content: center; }
+  footer { margin-top: 64px; padding: 28px 0 40px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+  footer nav ul { display: flex; flex-wrap: wrap; gap: 4px 20px; list-style: none; margin: 0; padding: 0; }
+  footer nav a { display: inline-flex; min-height: 44px; align-items: center; }
+  footer .copy { margin-right: auto; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Shared SVG definitions. The ramp follows the light or dark tokens. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="ramp" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" style="stop-color:var(--hue-0)"/><stop offset=".2" style="stop-color:var(--hue-1)"/>
+      <stop offset=".4" style="stop-color:var(--hue-2)"/><stop offset=".6" style="stop-color:var(--hue-3)"/>
+      <stop offset=".8" style="stop-color:var(--hue-4)"/><stop offset="1" style="stop-color:var(--hue-5)"/>
+    </linearGradient>
+    <!-- Frequency ramp in graph space: x 0..320 = 20 Hz..20 kHz (log) -->
+    <linearGradient id="rampX" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="320" y2="0"><stop offset="0" style="stop-color:var(--hue-0)"/><stop offset=".2" style="stop-color:var(--hue-1)"/><stop offset=".4" style="stop-color:var(--hue-2)"/><stop offset=".6" style="stop-color:var(--hue-3)"/><stop offset=".8" style="stop-color:var(--hue-4)"/><stop offset="1" style="stop-color:var(--hue-5)"/></linearGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity=".38"/>
+    </linearGradient>
+    <mask id="spectrumFade" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="132">
+      <rect x="0" y="40" width="320" height="80" fill="url(#fade)"/>
+    </mask>
+    <!-- App icon, variant A "Curve & Node" (docs/design/icon-variants.html) -->
+    <linearGradient id="iconRamp" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FF9F0A"/><stop offset=".2" stop-color="#FF375F"/><stop offset=".4" stop-color="#BF5AF2"/>
+      <stop offset=".6" stop-color="#5E5CE6"/><stop offset=".8" stop-color="#0A84FF"/><stop offset="1" stop-color="#64D2FF"/>
+    </linearGradient>
+    <radialGradient id="iconBody" cx=".3" cy=".2" r="1"><stop offset="0" stop-color="#2b1f5c"/><stop offset="1" stop-color="#0b0918"/></radialGradient>
+    <filter id="iconGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="18"/></filter>
+    <symbol id="appicon" viewBox="0 0 1024 1024">
+      <path d="M512 100c-200 0-290 0-351 61S100 312 100 512s0 290 61 351 151 61 351 61 290 0 351-61 61-151 61-351 0-290-61-351S712 100 512 100Z" fill="url(#iconBody)"/>
+      <g stroke="#fff" stroke-opacity=".07" stroke-width="4"><path d="M180 512h664M180 380h664M180 644h664"/><path d="M300 200v624M512 200v624M724 200v624"/></g>
+      <path d="M180 610C315 610 365 340 485 340s180 320 300 320c40 0 62-62 84-62" fill="none" stroke="url(#iconRamp)" stroke-width="70" stroke-linecap="round" filter="url(#iconGlow)" opacity=".7"/>
+      <path d="M180 610C315 610 365 340 485 340s180 320 300 320c40 0 62-62 84-62" fill="none" stroke="url(#iconRamp)" stroke-width="54" stroke-linecap="round"/>
+      <circle cx="485" cy="340" r="62" fill="#fff"/><circle cx="485" cy="340" r="62" fill="none" stroke="#BF5AF2" stroke-width="14"/>
+    </symbol>
+    <!-- Menu-bar glyph, variant A (template image, one colour) -->
+    <symbol id="glyph" viewBox="0 0 22 16">
+      <path d="M1.5 10.8C5 10.8 6.2 4 9.8 4s4.6 8.2 8 8.2c1.6 0 2.3-2.3 3.2-2.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="9.8" cy="4" r="2.3" fill="currentColor"/>
+    </symbol>
+    <!-- Graph background: grid and axis labels -->
+    <g id="grid" style="fill:var(--label-2);font:8px var(--mono)">
+      <rect width="320" height="132" fill="none"/>
+      <g stroke="var(--grid)" stroke-width="1">
+        <path d="M42.4 8V118M74.6 8V118M106.7 8V118M149.1 8V118M181.2 8V118M213.3 8V118M255.8 8V118M287.9 8V118"/>
+        <path d="M0 24.3H320M0 101.7H320"/>
+      </g>
+      <path d="M0 63H320" stroke="var(--grid-strong)" stroke-width="1"/>
+      <text x="74.6" y="128" text-anchor="middle">100</text>
+      <text x="181.2" y="128" text-anchor="middle">1k</text>
+      <text x="287.9" y="128" text-anchor="middle">10k</text>
+      <text x="4" y="21">+6</text>
+      <text x="4" y="60">0</text>
+      <text x="4" y="98.5">−6</text>
+    </g>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top" aria-label="Calmix, back to top">
+      <svg aria-hidden="true"><use href="#appicon"/></svg>
+      Calmix
+    </a>
+    <nav aria-label="Main">
+      <ul class="menu">
+        <li><a href="#features">Features</a></li>
+        <li><a href="#calls">Calls</a></li>
+        <li><a href="#install">Install</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="https://github.com/softverse-space/calmix">GitHub</a></li>
+      </ul>
+    </nav>
+    <a class="btn primary" href="https://github.com/softverse-space/calmix/releases/latest">Download</a>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="wrap" id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div>
+        <svg class="hero-icon" role="img" aria-label="Calmix app icon: an equalizer curve with one handle"><use href="#appicon"/></svg>
+        <div class="eyebrow">Menu-bar app for macOS 26 · free and open source</div>
+        <h1 id="hero-title">Calmix</h1>
+        <p class="pitch">An equalizer for all the sound on your Mac.</p>
+        <div class="ramp-rule" aria-hidden="true"></div>
+        <p class="lead">Calmix shapes the sound of every app with one parametric EQ. It also sets the volume of each app. Your calls stay unchanged.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/softverse-space/calmix/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+            Download Calmix
+          </a>
+          <a class="btn ghost" href="https://github.com/softverse-space/calmix">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.7.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></svg>
+            Source on GitHub
+          </a>
+        </div>
+        <p class="meta">Apache-2.0 license · No telemetry · Automatic updates</p>
+      </div>
+
+      <figure style="margin:0">
+        <div class="stage" role="img" aria-label="The Calmix popover below the menu bar. It shows the EQ curve over the live spectrum, five bands and the app mixer. Microsoft Teams is marked as not processed.">
+          <div class="bar" aria-hidden="true">
+            <span class="glyph"><svg><use href="#glyph"/></svg></span>
+            <span>9:41</span>
+          </div>
+          <div class="pop" aria-hidden="true">
+            <div class="pop-head">
+              <span class="tile"><svg viewBox="0 0 22 16" style="color:#fff"><use href="#glyph"/></svg></span>
+              <div><b>Calmix</b><small>MacBook Pro Speakers</small></div>
+              <span class="switch"></span>
+            </div>
+            <div class="seg"><span class="on">Advanced</span><span>Simple</span></div>
+            <div class="preset"><span>Preset: Warm</span><span>Linked to this device</span></div>
+            <div class="graph">
+              <svg viewBox="0 0 320 132">
+                <use href="#grid"/>
+                <g mask="url(#spectrumFade)">
+                  <path d="M0 66.2 L5 66.4 L11 66.2 L16 66.6 L21 66.9 L27 65.5 L32 63.9 L37 63.7 L43 64.6 L48 65.4 L53 65.0 L59 64.4 L64 64.0 L69 63.5 L75 62.3 L80 61.3 L85 62.3 L91 64.6 L96 67.4 L101 70.5 L107 71.9 L112 71.7 L117 71.6 L123 71.9 L128 73.6 L133 75.8 L139 76.3 L144 76.5 L149 78.3 L155 79.9 L160 81.1 L165 81.6 L171 80.9 L176 81.3 L181 83.5 L187 84.5 L192 84.2 L197 84.3 L203 84.4 L208 85.3 L213 87.5 L219 89.6 L224 91.4 L229 94.2 L235 97.3 L240 98.7 L245 100.1 L251 103.4 L256 105.3 L261 105.9 L267 107.4 L272 109.0 L277 110.7 L283 112.1 L288 112.6 L293 113.8 L299 114.6 L304 114.6 L309 114.6 L315 114.6 L320 114.6 L320 118 L0 118 Z" fill="url(#rampX)" style="opacity:var(--spectrum-alpha)"/>
+                </g>
+                <path d="M0 66.2 L5 66.4 L11 66.2 L16 66.6 L21 66.9 L27 65.5 L32 63.9 L37 63.7 L43 64.6 L48 65.4 L53 65.0 L59 64.4 L64 64.0 L69 63.5 L75 62.3 L80 61.3 L85 62.3 L91 64.6 L96 67.4 L101 70.5 L107 71.9 L112 71.7 L117 71.6 L123 71.9 L128 73.6 L133 75.8 L139 76.3 L144 76.5 L149 78.3 L155 79.9 L160 81.1 L165 81.6 L171 80.9 L176 81.3 L181 83.5 L187 84.5 L192 84.2 L197 84.3 L203 84.4 L208 85.3 L213 87.5 L219 89.6 L224 91.4 L229 94.2 L235 97.3 L240 98.7 L245 100.1 L251 103.4 L256 105.3 L261 105.9 L267 107.4 L272 109.0 L277 110.7 L283 112.1 L288 112.6 L293 113.8 L299 114.6 L304 114.6 L309 114.6 L315 114.6 L320 114.6" fill="none" stroke="url(#rampX)" stroke-width="1" opacity=".45"/>
+                <path d="M0 41.8 L4 41.9 L9 42.0 L13 42.2 L18 42.5 L22 43.0 L27 43.6 L31 44.5 L36 45.7 L40 47.3 L44 49.2 L49 51.3 L53 53.5 L58 55.6 L62 57.5 L67 59.0 L71 60.2 L76 61.1 L80 61.8 L84 62.4 L89 63.1 L93 64.3 L98 66.0 L102 68.4 L107 71.2 L111 73.7 L116 75.1 L120 74.8 L124 73.0 L129 70.4 L133 67.7 L138 65.6 L142 64.3 L147 63.5 L151 63.2 L156 63.1 L160 63.1 L164 63.4 L169 64.1 L173 65.5 L178 67.6 L182 70.0 L187 71.8 L191 72.0 L196 70.6 L200 68.0 L204 65.1 L209 62.2 L213 59.2 L218 55.7 L222 51.9 L227 48.2 L231 45.5 L236 44.6 L240 45.8 L244 48.7 L249 52.3 L253 55.8 L258 58.4 L262 60.0 L267 60.6 L271 60.5 L276 59.9 L280 59.0 L284 57.9 L289 56.6 L293 55.4 L298 54.3 L302 53.3 L307 52.6 L311 52.0 L316 51.6 L320 51.4" fill="none" stroke="url(#rampX)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <g stroke="var(--node-ring)" stroke-width="1.75">
+                  <circle cx="50.9" cy="52.3" r="5.5" style="fill:var(--hue-1)"/>
+                  <circle cx="117" cy="75.2" r="5.5" style="fill:var(--hue-2)"/>
+                  <circle cx="189.7" cy="72.1" r="5.5" style="fill:var(--hue-3)"/>
+                  <circle cx="235.1" cy="44.6" r="11" style="fill:var(--hue-4);opacity:.22" stroke="none"/>
+                  <circle cx="235.1" cy="44.6" r="7.5" style="fill:var(--hue-4)"/>
+                  <circle cx="287.9" cy="56.9" r="5.5" style="fill:var(--hue-5)"/>
+                </g>
+                <text x="235.1" y="47.3" text-anchor="middle" style="fill:#fff;font:700 7.5px var(--sans)">4</text>
+              </svg>
+            </div>
+            <div class="pills">
+              <span><i style="background:var(--hue-1)"></i>60</span>
+              <span><i style="background:var(--hue-2)"></i>250</span>
+              <span><i style="background:var(--hue-3)"></i>1.2k</span>
+              <span class="sel"><i style="background:var(--hue-4)"></i>3.2k</span>
+              <span><i style="background:var(--hue-5)"></i>10k</span>
+            </div>
+            <div class="mix">
+              <span class="cap">Apps</span>
+              <div class="row"><span class="ai" style="background:linear-gradient(135deg,#ff5f6d,#fc3c44)"></span><span>Music</span><span class="track"><i style="width:78%"></i></span></div>
+              <div class="row"><span class="ai" style="background:linear-gradient(135deg,#4facfe,#1a73e8)"></span><span>Safari</span><span class="track"><i style="width:52%"></i></span></div>
+              <div class="row"><span class="ai" style="background:linear-gradient(135deg,#7b83eb,#4b53bc)"></span><span>Teams</span><span class="callnote">Not processed</span></div>
+            </div>
+          </div>
+        </div>
+        <figcaption class="caption">A drawing of the Calmix popover. It is not a screenshot.</figcaption>
+      </figure>
+    </section>
+
+    <ul class="facts" aria-label="Key facts">
+      <li><b>Free and open source</b><span>Apache-2.0 license.</span></li>
+      <li><b>macOS 26 or later</b><span>Lives in the menu bar.</span></li>
+      <li><b>Safe in calls</b><span>Call apps are never processed.</span></li>
+      <li><b>No telemetry</b><span>Only the update check uses the network.</span></li>
+    </ul>
+  </div>
+
+  <section class="chapter" id="features" aria-labelledby="features-title">
+    <div class="wrap">
+      <div class="head">
+        <div class="eyebrow">Features</div>
+        <h2 id="features-title">One EQ for every app.</h2>
+        <p>Calmix applies the EQ to the system audio. You set it one time, and all apps use it.</p>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 15c4 0 5-8 9-8s5 10 8 10c1.5 0 2-2 3-2"/><circle cx="11" cy="7" r="2.2" fill="currentColor" stroke="none"/></svg></div>
+          <h3>Parametric equalizer</h3>
+          <p>Use up to 16 bands. Set the filter type, frequency, gain and width of each band.</p>
+        </article>
+        <article class="card">
+          <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6v12M8 9v9M12 4v14M16 8v10M20 11v7"/></svg></div>
+          <h3>Simple mode</h3>
+          <p>Use a 10-band graphic EQ. Each band has one slider.</p>
+        </article>
+        <article class="card">
+          <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 19l3-6 3 2 3-8 3 5 3-3 2 4 3-2"/><path d="M2 21h20"/></svg></div>
+          <h3>Live spectrum</h3>
+          <p>See the sound that plays now behind the EQ curve. Bass is warm in color. Treble is cool.</p>
+        </article>
+        <article class="card">
+          <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="15" cy="7" r="2" fill="currentColor"/><circle cx="8" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="17" r="2" fill="currentColor"/></svg></div>
+          <h3>Volume per app</h3>
+          <p>The mixer shows each app that has an audio connection. Set a different volume for each one.</p>
+        </article>
+        <article class="card">
+          <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="6" rx="1.5"/><rect x="17" y="14" width="4" height="6" rx="1.5"/></svg></div>
+          <h3>Presets per output device</h3>
+          <p>Link a preset to your speakers or headphones. When the output device changes, Calmix loads the linked preset.</p>
+        </article>
+        <article class="card">
+          <div class="ficon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></div>
+          <h3>AutoEQ import</h3>
+          <p>Import an AutoEQ profile for your headphones. Calmix makes a preset from it.</p>
+        </article>
+      </div>
+      <p class="tech">Calmix uses Core Audio process taps. The EQ adds about 8&nbsp;ms of latency. Sparkle installs new versions automatically.</p>
+    </div>
+  </section>
+
+  <section class="chapter" id="calls" aria-labelledby="calls-title">
+    <div class="wrap split">
+      <div>
+        <div class="eyebrow">Safe in calls</div>
+        <h2 id="calls-title">Your calls stay unchanged.</h2>
+        <p class="lead" style="margin-top:14px">You do not need to turn off the EQ before a call. Calmix does it for you.</p>
+        <ul class="checks">
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6"/></svg>
+            <div><b>Call apps are never processed.</b><span>Calmix does not apply the EQ to call apps such as Microsoft Teams, Zoom and FaceTime.</span></div>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6"/></svg>
+            <div><b>The EQ pauses while an app uses the microphone.</b><span>When an app starts to use the microphone, Calmix pauses the EQ automatically. When the microphone is free again, the EQ continues.</span></div>
+          </li>
+        </ul>
+      </div>
+      <div class="stage callstage" role="img" aria-label="The Calmix popover during a call. A green banner says that the EQ is paused because an app uses the microphone.">
+        <div class="pop" aria-hidden="true">
+          <div class="pop-head">
+            <span class="tile"><svg viewBox="0 0 22 16" style="color:#fff"><use href="#glyph"/></svg></span>
+            <div><b>Calmix</b><small>MacBook Pro Speakers</small></div>
+            <span class="switch"></span>
+          </div>
+          <div class="banner">
+            <span class="ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></span>
+            <div><b>EQ paused for a call</b><small>An app uses the microphone.</small></div>
+          </div>
+          <div class="graph dim">
+            <svg viewBox="0 0 320 132">
+              <use href="#grid"/>
+              <path d="M0 41.8 L4 41.9 L9 42.0 L13 42.2 L18 42.5 L22 43.0 L27 43.6 L31 44.5 L36 45.7 L40 47.3 L44 49.2 L49 51.3 L53 53.5 L58 55.6 L62 57.5 L67 59.0 L71 60.2 L76 61.1 L80 61.8 L84 62.4 L89 63.1 L93 64.3 L98 66.0 L102 68.4 L107 71.2 L111 73.7 L116 75.1 L120 74.8 L124 73.0 L129 70.4 L133 67.7 L138 65.6 L142 64.3 L147 63.5 L151 63.2 L156 63.1 L160 63.1 L164 63.4 L169 64.1 L173 65.5 L178 67.6 L182 70.0 L187 71.8 L191 72.0 L196 70.6 L200 68.0 L204 65.1 L209 62.2 L213 59.2 L218 55.7 L222 51.9 L227 48.2 L231 45.5 L236 44.6 L240 45.8 L244 48.7 L249 52.3 L253 55.8 L258 58.4 L262 60.0 L267 60.6 L271 60.5 L276 59.9 L280 59.0 L284 57.9 L289 56.6 L293 55.4 L298 54.3 L302 53.3 L307 52.6 L311 52.0 L316 51.6 L320 51.4" fill="none" stroke="url(#rampX)" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="mix">
+            <span class="cap">Call apps</span>
+            <div class="row"><span class="ai" style="background:linear-gradient(135deg,#7b83eb,#4b53bc)"></span><span>Teams</span><span class="callnote">Not processed</span></div>
+            <div class="row"><span class="ai" style="background:linear-gradient(135deg,#4a8cff,#2d6cdf)"></span><span>Zoom</span><span class="callnote">Not processed</span></div>
+            <div class="row"><span class="ai" style="background:linear-gradient(135deg,#5bd46b,#2fb24a)"></span><span>FaceTime</span><span class="callnote">Not processed</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="install" aria-labelledby="install-title">
+    <div class="wrap">
+      <div class="head">
+        <div class="eyebrow">Install</div>
+        <h2 id="install-title">Four steps to start.</h2>
+      </div>
+      <div class="install">
+        <ol class="steps">
+          <li><div><b>Download the DMG file.</b><span>Get it from the <a href="https://github.com/softverse-space/calmix/releases/latest">latest release on GitHub</a>.</span></div></li>
+          <li><div><b>Drag Calmix to Applications.</b><span>Open the DMG file. Drag the Calmix icon to the Applications folder.</span></div></li>
+          <li><div><b>Open Calmix.</b><span>Open it from the Applications folder. The Calmix icon appears in the menu bar.</span></div></li>
+          <li><div><b>Allow System Audio Recording.</b><span>At the first start, macOS asks for a permission. Open <span class="path">System Settings → Privacy &amp; Security → Screen &amp; System Audio Recording</span>. Allow Calmix under <span class="path">System Audio Recording Only</span>.</span></div></li>
+        </ol>
+        <aside class="req" aria-labelledby="req-title">
+          <h3 id="req-title">What you need</h3>
+          <table>
+            <tr><th scope="row">System</th><td>macOS 26 or later</td></tr>
+            <tr><th scope="row">Permission</th><td>System Audio Recording Only</td></tr>
+            <tr><th scope="row">Price</th><td>Free</td></tr>
+            <tr><th scope="row">License</th><td>Apache-2.0</td></tr>
+            <tr><th scope="row">Updates</th><td>Automatic, with Sparkle</td></tr>
+          </table>
+          <a class="btn primary" href="https://github.com/softverse-space/calmix/releases/latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+            Download Calmix
+          </a>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="privacy" aria-labelledby="privacy-title">
+    <div class="wrap">
+      <div class="head">
+        <div class="eyebrow">Privacy</div>
+        <h2 id="privacy-title">Your sound stays on your Mac.</h2>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <h3>No telemetry</h3>
+          <p>Calmix sends no usage data and no audio. It processes the sound on your Mac only.</p>
+        </article>
+        <article class="card">
+          <h3>One network request</h3>
+          <p>The only network request is the update check. Sparkle reads the update feed from this website.</p>
+        </article>
+        <article class="card">
+          <h3>Open source</h3>
+          <p>You can read all of the code on <a href="https://github.com/softverse-space/calmix">GitHub</a>. The code has the Apache-2.0 license.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="chapter" id="faq" aria-labelledby="faq-title">
+    <div class="wrap faq">
+      <div>
+        <div class="eyebrow">FAQ</div>
+        <h2 id="faq-title">Questions and answers</h2>
+      </div>
+      <div>
+        <details>
+          <summary>How much latency does Calmix add?</summary>
+          <p>About 8&nbsp;ms. Calmix uses Core Audio process taps to get the sound of each app.</p>
+        </details>
+        <details>
+          <summary>Does Calmix work with Bluetooth headphones?</summary>
+          <p>Yes. Calmix processes the sound before macOS sends it to the output device. Bluetooth adds its own latency.</p>
+          <p>Link a preset to your headphones. When they become the output device, Calmix loads the preset.</p>
+        </details>
+        <details>
+          <summary>Which macOS version do I need?</summary>
+          <p>You need macOS 26 or later. Calmix does not run on older versions.</p>
+        </details>
+        <details>
+          <summary>Why does Calmix ask for the System Audio Recording permission?</summary>
+          <p>Calmix must read the sound of your apps to apply the EQ. macOS allows this only with the permission. Select <span class="path">System Audio Recording Only</span>.</p>
+        </details>
+        <details>
+          <summary>What happens to the EQ during a call?</summary>
+          <p>Calmix never processes call apps such as Microsoft Teams, Zoom and FaceTime. When an app uses the microphone, the EQ pauses automatically.</p>
+        </details>
+        <details>
+          <summary>How do I update Calmix?</summary>
+          <p>You do not have to do anything. Calmix uses Sparkle to install new versions automatically.</p>
+        </details>
+        <details>
+          <summary>How do I report a problem?</summary>
+          <p>Open an issue on <a href="https://github.com/softverse-space/calmix/issues">GitHub</a>. Write your macOS version and your output device.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="closing" aria-labelledby="closing-title">
+    <div class="wrap">
+      <div class="card">
+        <svg class="hero-icon" aria-hidden="true"><use href="#appicon"/></svg>
+        <h2 id="closing-title">Get Calmix</h2>
+        <p>Free and open source. For macOS 26 or later.</p>
+        <div class="actions">
+          <a class="btn primary" href="https://github.com/softverse-space/calmix/releases/latest">Download Calmix</a>
+          <a class="btn ghost" href="https://github.com/softverse-space/calmix">Source on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="copy">© 2026 Softverse</span>
+    <nav aria-label="Footer">
+      <ul>
+        <li><a href="https://github.com/softverse-space/calmix/blob/main/LICENSE">Apache-2.0 License</a></li>
+        <li><a href="https://github.com/softverse-space/calmix/issues">Report an issue</a></li>
+        <li><a href="https://github.com/softverse-space/calmix">Source code</a></li>
+      </ul>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

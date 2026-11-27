@@ -7,7 +7,7 @@ struct CalmixApp: App {
 
     var body: some Scene {
         Settings {
-            SettingsView(model: delegate.model)
+            SettingsView(model: delegate.model, updates: delegate.updates)
         }
     }
 }

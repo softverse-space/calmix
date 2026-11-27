@@ -91,6 +91,26 @@
         }
       }
     },
+    "A free, open-source equalizer and app mixer for macOS. Safe in calls.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bezplatný ekvalizér a mixér aplikácií pre macOS s otvoreným kódom. Bezpečný pri hovoroch."
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O aplikácii"
+          }
+        }
+      }
+    },
     "About Calmix": {
       "localizations": {
         "sk": {
@@ -147,6 +167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Položka platí aj pre pomocné procesy aplikácie. Aplikáciu môžete vylúčiť aj pravým kliknutím v okne Calmix."
+          }
+        }
+      }
+    },
+    "Apache License 2.0": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Licencia Apache 2.0"
           }
         }
       }
@@ -361,6 +391,16 @@
         }
       }
     },
+    "Calmix sends no data. The only network request is the update check.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calmix neodosiela žiadne údaje. Jediná požiadavka na sieť je kontrola aktualizácií."
+          }
+        }
+      }
+    },
     "Calmix, equalizer off": {
       "localizations": {
         "sk": {
@@ -407,6 +447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Skontrolovať aktualizácie…"
+          }
+        }
+      }
+    },
+    "Check for updates automatically": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automaticky kontrolovať aktualizácie"
           }
         }
       }
@@ -751,6 +801,16 @@
         }
       }
     },
+    "Last check: %@": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posledná kontrola: %@"
+          }
+        }
+      }
+    },
     "Linked to %@": {
       "localizations": {
         "sk": {
@@ -1031,6 +1091,16 @@
         }
       }
     },
+    "Release Notes": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poznámky k verziám"
+          }
+        }
+      }
+    },
     "Remove %@": {
       "localizations": {
         "sk": {
@@ -1097,6 +1167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Odstráni hukot pod frekvenciou. Orezávacie filtre nemajú zisk: iba odstraňujú."
+          }
+        }
+      }
+    },
+    "Report an Issue": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nahlásiť problém"
           }
         }
       }
@@ -1301,6 +1381,16 @@
         }
       }
     },
+    "Source Code": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zdrojový kód"
+          }
+        }
+      }
+    },
     "Steep cut filters use a fixed Butterworth shape. Resonance works only at 12 dB/oct.": {
       "localizations": {
         "sk": {
@@ -1317,6 +1407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Súbor má %lld filtrov. Calmix podporuje %lld."
+          }
+        }
+      }
+    },
+    "This build does not update itself. Download new versions from GitHub.": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Táto verzia sa neaktualizuje sama. Nové verzie stiahnite z GitHubu."
           }
         }
       }
@@ -1421,6 +1521,16 @@
         }
       }
     },
+    "Updates": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktualizácie"
+          }
+        }
+      }
+    },
     "Use for This Device": {
       "localizations": {
         "sk": {
@@ -1441,12 +1551,42 @@
         }
       }
     },
+    "Uses Sparkle (MIT License).": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Používa Sparkle (licencia MIT)."
+          }
+        }
+      }
+    },
+    "Version %@ (%@)": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verzia %@ (%@)"
+          }
+        }
+      }
+    },
     "Vocal": {
       "localizations": {
         "sk": {
           "stringUnit": {
             "state": "translated",
             "value": "Hlas"
+          }
+        }
+      }
+    },
+    "Website": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web"
           }
         }
       }

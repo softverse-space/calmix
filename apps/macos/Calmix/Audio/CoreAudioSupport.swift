@@ -68,11 +68,22 @@ enum CoreAudio {
         return object
     }
 
-    static func audioProcesses() -> [AudioProcessInfo] {
-        array(system, kAudioHardwarePropertyProcessObjectList, of: AudioObjectID.self).map { id in
-            AudioProcessInfo(
-                pid: (try? value(id, kAudioProcessPropertyPID, initial: pid_t(0))) ?? 0,
-                bundleID: string(id, kAudioProcessPropertyBundleID) ?? "",
+    /// Reads the process list. PID and bundle ID never change for a process object, so `cache` keeps them
+    /// between calls. That halves the requests to `coreaudiod` at the 4 Hz poll.
+    static func audioProcesses(cache: inout [AudioObjectID: (pid: pid_t, bundleID: String)]) -> [AudioProcessInfo] {
+        let ids = array(system, kAudioHardwarePropertyProcessObjectList, of: AudioObjectID.self)
+        let live = Set(ids)
+        cache = cache.filter { live.contains($0.key) }
+        return ids.map { id in
+            let fixed = cache[id] ?? {
+                let v = (pid: (try? value(id, kAudioProcessPropertyPID, initial: pid_t(0))) ?? 0,
+                         bundleID: string(id, kAudioProcessPropertyBundleID) ?? "")
+                if !v.bundleID.isEmpty { cache[id] = v }
+                return v
+            }()
+            return AudioProcessInfo(
+                pid: fixed.pid,
+                bundleID: fixed.bundleID,
                 isRunningInput: ((try? value(id, kAudioProcessPropertyIsRunningInput, initial: UInt32(0))) ?? 0) != 0,
                 isRunningOutput: ((try? value(id, kAudioProcessPropertyIsRunningOutput, initial: UInt32(0))) ?? 0) != 0,
                 objectID: id)

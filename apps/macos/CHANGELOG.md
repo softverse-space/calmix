@@ -11,3 +11,5 @@ What changed for you in each version. Short and for users: no internal details, 
 - **App mixer:** volume, mute and a level meter for each app.
 - **Call-safe:** Teams, Zoom, FaceTime, Webex and Slack are never processed. The EQ pauses while an app uses the microphone.
 - **AutoEQ import:** load a headphone correction from a ParametricEQ.txt file.
+- **Automatic updates:** Calmix checks for new versions once a day. You can turn it off in Settings.
+- **About:** version, links to the website, source code and issue tracker in Settings.
