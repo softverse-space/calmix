@@ -265,7 +265,36 @@ h2.display { font-size: clamp(38px, 6vw, 88px); }
 .callout::before { content: ""; position: absolute; right: 0; top: 11px; width: 52px; height: 1px; background: var(--ink-3); }
 .callout::after { content: ""; position: absolute; right: -4px; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
 .callout.in { opacity: 1; transform: none; }
-@media (max-width: 1099px) { .callouts { display: none; } }
+.callout .cn { display: none; }
+.markers { display: none; }
+/* Narrow: numbered markers on the shot, the caption list beside or above it */
+@media (max-width: 1099px) {
+  .callouts { inset: auto; width: auto; }
+  .callout {
+    position: relative; width: auto; text-align: left; padding: 0 0 0 34px; margin-bottom: 14px;
+    opacity: .4; transform: none; transition: opacity 300ms var(--ease-out);
+  }
+  .callout::before, .callout::after { display: none; }
+  .callout.in { opacity: 1; }
+  .callout .cn, .marker {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 700;
+    background: var(--ink); color: var(--bg); font-variant-numeric: tabular-nums;
+  }
+  .callout .cn { position: absolute; left: 0; top: 0; }
+  .markers { display: block; position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .marker {
+    position: absolute; transform: translate(-50%, -50%) scale(.85); opacity: 0;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--bg) 70%, transparent), 0 4px 12px rgba(0,0,0,.25);
+    transition: opacity 300ms var(--ease-out), transform 300ms var(--ease-out);
+  }
+  .marker.shown { opacity: .55; }
+  .marker.in { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+}
+@media (max-width: 759px) and (prefers-reduced-motion: no-preference) {
+  .callout { position: absolute; left: 0; right: 0; top: 0; margin: 0; opacity: 0; }
+  .callout.in { opacity: 1; }
+}
 @media (max-width: 760px) {
   .scene-copy { max-width: none; right: 20px; top: 52px; }
   .scene-copy h2 { font-size: 36px; }
@@ -496,10 +525,11 @@ footer a:hover { text-decoration: underline; }
         </div>
       </div>
       <div class="callouts" id="callouts" aria-hidden="true">
-        <div class="callout" data-y=".27"><strong>Live spectrum</strong>The music moves behind the curve.</div>
-        <div class="callout" data-y=".55"><strong>Every band, in plain words</strong>Type, frequency, gain and width.</div>
-        <div class="callout" data-y=".8"><strong>A mixer for your apps</strong>Volume, mute and a level meter.</div>
+        <div class="callout" data-y=".27"><span class="cn">1</span><strong>Live spectrum</strong>The music moves behind the curve.</div>
+        <div class="callout" data-y=".55"><span class="cn">2</span><strong>Every band, in plain words</strong>Type, frequency, gain and width.</div>
+        <div class="callout" data-y=".8"><span class="cn">3</span><strong>A mixer for your apps</strong>Volume, mute and a level meter.</div>
       </div>
+      <div class="markers" aria-hidden="true"><span class="marker">1</span><span class="marker">2</span><span class="marker">3</span></div>
     </div>
   </div>
 </section>
@@ -1011,12 +1041,24 @@ pauseBtn.addEventListener('click', () => {
 {
   const scene = document.getElementById('app'), desk = document.getElementById('desk'), pop = document.getElementById('pop');
   const icon = document.getElementById('mbIcon'), callouts = [...document.querySelectorAll('.callout')];
+  const box = document.getElementById('callouts'), copy = desk.querySelector('.scene-copy');
+  const markers = [...desk.querySelectorAll('.marker')];
+  let wideMode = true;
   let ticking = false;
   function layout() {
     const dr = desk.getBoundingClientRect(), ir = icon.getBoundingClientRect();
     const wide = dr.width >= 1100, narrow = dr.width < 760;
-    // the popover hangs from the icon; size it to fit the desk height
-    const topSpace = narrow ? 210 : 30;
+    wideMode = wide;
+    // Narrow: the caption sits under the heading, so the popover starts below both.
+    const cr = copy.getBoundingClientRect();
+    box.style.left = box.style.top = box.style.width = box.style.height = '';
+    if (!wide) {
+      box.style.left = (cr.left - dr.left) + 'px';
+      box.style.top = (cr.bottom - dr.top + (narrow ? 12 : 28)) + 'px';
+      box.style.width = (narrow ? dr.width - 2 * (cr.left - dr.left) : Math.min(cr.width, 340)) + 'px';
+      if (narrow && !reduce) box.style.height = Math.max(...callouts.map(c => c.offsetHeight)) + 'px';
+    }
+    const topSpace = narrow ? Math.round(box.getBoundingClientRect().bottom - dr.top + 16) : 30;
     const pw = Math.round(clamp((dr.height - topSpace - 24) / 1.84, 240, Math.min(460, dr.width - 24)));
     pop.style.setProperty('--pw', pw + 'px');
     pop.style.top = (narrow ? topSpace : 30) + 'px';
@@ -1027,6 +1069,10 @@ pauseBtn.addEventListener('click', () => {
     if (wide) {
       const left = pr.left - dr.left + pw * .0546 - 280 + 10, top0 = parseFloat(pop.style.top), visH = pw * 1622 / 880;
       callouts.forEach(c => { c.style.left = left + 'px'; c.style.top = (top0 + visH * parseFloat(c.dataset.y) - 11) + 'px'; });
+    } else {
+      callouts.forEach(c => { c.style.left = c.style.top = ''; });
+      const top0 = parseFloat(pop.style.top), visH = pw * 1622 / 880, x = pr.left - dr.left + pw * .0546;
+      markers.forEach((m, i) => { m.style.left = x + 'px'; m.style.top = (top0 + visH * parseFloat(callouts[i].dataset.y)) + 'px'; });
     }
   }
   function update() {
@@ -1036,7 +1082,14 @@ pauseBtn.addEventListener('click', () => {
     const t = clamp((p + .08) / .42, 0, 1), e = 1 - Math.pow(1 - t, 3);
     pop.style.opacity = String(Math.min(1, e * 1.4));
     pop.style.transform = reduce ? 'none' : `translateY(${(1 - e) * -14}px) scale(${.55 + .45 * e})`;
-    callouts.forEach((c, i) => c.classList.toggle('in', p > .45 + i * .14));
+    if (wideMode) {
+      callouts.forEach((c, i) => c.classList.toggle('in', p > .45 + i * .14));
+    } else {
+      // One caption at a time; its number lights up on the popover.
+      const active = reduce ? -1 : clamp(Math.floor((p - .45) / .14), 0, 2);
+      callouts.forEach((c, i) => c.classList.toggle('in', reduce || i === active));
+      markers.forEach((m, i) => { m.classList.toggle('shown', e > .95); m.classList.toggle('in', e > .95 && i === active); });
+    }
   }
   const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
   addEventListener('scroll', onScroll, { passive: true });
