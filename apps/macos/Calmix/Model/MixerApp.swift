@@ -21,7 +21,8 @@ struct MixerApp: Identifiable, Equatable {
     }
 
     /// Groups playing processes by parent app.
-    static func group(_ processes: [AudioProcessInfo]) -> [(appID: String, name: String, icon: NSImage, bundleIDs: [String])] {
+    static func group(_ processes: [AudioProcessInfo], appsOnly: Bool = false)
+        -> [(appID: String, name: String, icon: NSImage, bundleIDs: [String])] {
         let regularApps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
         var order: [String] = []
         var groups: [String: (name: String, icon: NSImage, ids: Set<String>)] = [:]
@@ -30,6 +31,8 @@ struct MixerApp: Identifiable, Equatable {
                 guard let id = app.bundleIdentifier else { return false }
                 return ExclusionRules.matches(p.bundleID, root: id)
             } ?? NSRunningApplication(processIdentifier: p.pid)
+            // "Show all apps" lists real apps only, not system services such as CoreSpeech.
+            if appsOnly, parent?.activationPolicy != .regular { continue }
             let appID = parent?.bundleIdentifier ?? p.bundleID
             if groups[appID] == nil {
                 order.append(appID)

@@ -29,6 +29,8 @@ final class AudioController {
     private(set) var latencyMilliseconds: Double?
     /// Apps that play audio now (for the mixer list). Calmix itself is not in the list.
     private(set) var playingProcesses: [AudioProcessInfo] = []
+    /// Every process with an audio connection, playing or not ("Show all apps").
+    private(set) var audioClients: [AudioProcessInfo] = []
     /// Real output devices for the device menu in the header.
     private(set) var outputDevices: [OutputDevice] = []
     /// Peak level 0…1 per app bundle ID, for apps with an own tap.
@@ -154,7 +156,10 @@ final class AudioController {
         processes = snapshot.processes
         if let devices = snapshot.outputDevices, devices != outputDevices { outputDevices = devices }
         let me = getpid()
-        playingProcesses = processes.filter { $0.isRunningOutput && $0.pid != me && !$0.bundleID.isEmpty }
+        let playing = processes.filter { $0.isRunningOutput && $0.pid != me && !$0.bundleID.isEmpty }
+        if playing != playingProcesses { playingProcesses = playing }
+        let clients = processes.filter { $0.pid != me && !$0.bundleID.isEmpty }
+        if clients.map(\.bundleID) != audioClients.map(\.bundleID) { audioClients = clients }
 
         if snapshot.device?.uid != device?.uid || (rateChanged && snapshot.device != nil) {
             device = snapshot.device

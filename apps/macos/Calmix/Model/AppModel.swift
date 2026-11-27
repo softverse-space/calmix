@@ -137,9 +137,13 @@ final class AppModel {
 
     // MARK: Mixer
 
-    /// Apps that play now, plus apps with a changed volume that played in this session.
+    /// "Show all apps": list every app with an audio connection, not only the apps that play now.
+    var showAllApps = false
+
+    /// Apps that play now, or all apps with an audio connection.
     var mixerApps: [MixerApp] {
-        MixerApp.group(audio.playingProcesses).map { g in
+        let source = showAllApps ? audio.audioClients : audio.playingProcesses
+        return MixerApp.group(source, appsOnly: showAllApps).map { g in
             let v = library.appVolumes[g.appID] ?? AppVolume()
             return MixerApp(id: g.appID, name: g.name, icon: g.icon, processBundleIDs: g.bundleIDs,
                             isExcluded: g.bundleIDs.contains { ExclusionRules.isExcluded($0, roots: library.excludedApps) },

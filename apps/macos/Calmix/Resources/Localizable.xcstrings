@@ -1221,6 +1221,16 @@
         }
       }
     },
+    "Show playing apps": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zobraziť hrajúce aplikácie"
+          }
+        }
+      }
+    },
     "Simple": {
       "localizations": {
         "sk": {

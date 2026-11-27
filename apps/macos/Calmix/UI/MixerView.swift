@@ -19,8 +19,9 @@ struct MixerView: View {
                     Text("\(apps.count) active").font(.system(size: 11)).foregroundStyle(Theme.label3)
                 }
                 Spacer()
-                // TODO: needs a model API that lists all audio apps, not only the playing ones.
-                Button { openSettings() } label: { Text("Show all apps") }
+                Button { model.showAllApps.toggle() } label: {
+                    Text(model.showAllApps ? "Show playing apps" : "Show all apps")
+                }
                     .buttonStyle(.plain)
                     .font(.system(size: 11.5))
                     .foregroundStyle(Theme.label2)
