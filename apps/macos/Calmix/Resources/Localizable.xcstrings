@@ -401,6 +401,16 @@
         }
       }
     },
+    "Check for Updates…": {
+      "localizations": {
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skontrolovať aktualizácie…"
+          }
+        }
+      }
+    },
     "Choose a ParametricEQ.txt file from AutoEQ.": {
       "localizations": {
         "sk": {

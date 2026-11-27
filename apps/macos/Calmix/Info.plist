@@ -28,5 +28,13 @@
 	<string>Calmix processes the sound of your apps with the equalizer. The audio never leaves this Mac.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Softverse, spol. s r. o.</string>
+	<key>SUEnableSystemProfiling</key>
+	<false/>
+	<key>SUFeedURL</key>
+	<string>$(SPARKLE_FEED_URL)</string>
+	<key>SUPublicEDKey</key>
+	<string>$(SPARKLE_PUBLIC_ED_KEY)</string>
+	<key>SUScheduledCheckInterval</key>
+	<integer>86400</integer>
 </dict>
 </plist>

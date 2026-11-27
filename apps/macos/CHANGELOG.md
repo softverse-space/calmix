@@ -1,0 +1,13 @@
+# Changes – Calmix
+
+What changed for you in each version. Short and for users: no internal details, no links to decisions or code.
+
+## Unreleased
+
+### New
+- **Equalizer in the menu bar:** parametric EQ with up to 16 bands, edited directly on the curve, with a live spectrum.
+- **Simple mode:** 10 sliders and quick presets (Bass +, Vocal, Treble +, Flat).
+- **Preset per output device:** speakers, USB DAC and headphones each keep their own EQ. Calmix switches the preset when the output changes.
+- **App mixer:** volume, mute and a level meter for each app.
+- **Call-safe:** Teams, Zoom, FaceTime, Webex and Slack are never processed. The EQ pauses while an app uses the microphone.
+- **AutoEQ import:** load a headphone correction from a ParametricEQ.txt file.

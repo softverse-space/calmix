@@ -71,6 +71,10 @@ struct FooterView: View {
                 NSApp.activate()
                 openSettings()
             },
+            .item(String(localized: "Check for Updates…"),
+                  enabled: (NSApp.delegate as? AppDelegate)?.updates.canCheckForUpdates ?? false) {
+                (NSApp.delegate as? AppDelegate)?.updates.checkForUpdates()
+            },
             .item(String(localized: "About Calmix")) {
                 NSApp.activate()
                 NSApp.orderFrontStandardAboutPanel(nil)

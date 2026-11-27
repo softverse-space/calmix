@@ -24,6 +24,7 @@ A free, open-source equalizer and app mixer for the macOS menu bar. It is call-s
 - [Technical architecture](docs/research/02-technical-architecture.md)
 - [Design direction](docs/design/design-direction.md) and [mockup](docs/design/mockup.html)
 - [Architecture decisions (ADR)](docs/adr/README.md)
+- [Release](docs/release.md)
 
 ## License
 

@@ -12,6 +12,10 @@ configFiles:
 packages:
   CalmixCore:
     path: CalmixCore
+  # App updates (ADR-0009).
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    exactVersion: 2.10.1
 targets:
   Calmix:
     type: application
@@ -21,6 +25,8 @@ targets:
     dependencies:
       - package: CalmixCore
         product: CalmixCore
+      - package: Sparkle
+        product: Sparkle
     info:
       path: Calmix/Info.plist
       properties:
@@ -32,6 +38,11 @@ targets:
         LSApplicationCategoryType: public.app-category.music
         NSAudioCaptureUsageDescription: Calmix processes the sound of your apps with the equalizer. The audio never leaves this Mac.
         NSHumanReadableCopyright: © 2026 Softverse, spol. s r. o.
+        # Sparkle (ADR-0009). The Debug build has no feed, so it never replaces itself with a release build.
+        SUFeedURL: $(SPARKLE_FEED_URL)
+        SUPublicEDKey: $(SPARKLE_PUBLIC_ED_KEY)
+        SUScheduledCheckInterval: 86400
+        SUEnableSystemProfiling: false
     settings:
       base:
         PRODUCT_NAME: Calmix
@@ -45,8 +56,12 @@ targets:
         DEAD_CODE_STRIPPING: YES
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+        # Public EdDSA key from `generate_keys --account calmix`. The private key stays in the author's Keychain.
+        # While it is empty, the app does not check for updates.
+        SPARKLE_PUBLIC_ED_KEY: ""
       configs:
         Release:
+          SPARKLE_FEED_URL: https://softverse-space.github.io/calmix/appcast.xml
           SWIFT_OPTIMIZATION_LEVEL: -O
 schemes:
   Calmix:
