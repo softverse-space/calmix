@@ -47,7 +47,7 @@ targets:
       base:
         PRODUCT_NAME: Calmix
         PRODUCT_BUNDLE_IDENTIFIER: sk.softverse.Calmix
-        MARKETING_VERSION: 0.1.0
+        MARKETING_VERSION: 1.0.0
         CURRENT_PROJECT_VERSION: 1
         ENABLE_HARDENED_RUNTIME: YES
         SWIFT_VERSION: "6.0"
@@ -58,7 +58,7 @@ targets:
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
         # Public EdDSA key from `generate_keys --account calmix`. The private key stays in the author's Keychain.
         # While it is empty, the app does not check for updates.
-        SPARKLE_PUBLIC_ED_KEY: ""
+        SPARKLE_PUBLIC_ED_KEY: "NEWfSHfcLfnpe0XL+/ejRWRK5hOL55SSBX5SisvKmh0="
       configs:
         Release:
           SPARKLE_FEED_URL: https://softverse-space.github.io/calmix/appcast.xml

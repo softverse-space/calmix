@@ -2,7 +2,7 @@
 
 What changed for you in each version. Short and for users: no internal details, no links to decisions or code.
 
-## Unreleased
+## 1.0.0 – 2026-11-28
 
 ### New
 - **Equalizer in the menu bar:** parametric EQ with up to 16 bands, edited directly on the curve, with a live spectrum.
