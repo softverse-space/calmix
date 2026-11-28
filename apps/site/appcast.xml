@@ -6,5 +6,27 @@
     <link>https://softverse-space.github.io/calmix/appcast.xml</link>
     <description>Updates of Calmix</description>
     <language>en</language>
+    <item>
+      <title>Calmix 1.0.0</title>
+      <pubDate>Sat, 28 Nov 2026 15:48:02 GMT</pubDate>
+      <sparkle:version>1</sparkle:version>
+      <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/softverse-space/calmix/releases/tag/v1.0.0</sparkle:fullReleaseNotesLink>
+      <description><![CDATA[
+<h3>New</h3>
+<ul>
+<li><strong>Equalizer in the menu bar:</strong> parametric EQ with up to 16 bands, edited directly on the curve, with a live spectrum.</li>
+<li><strong>Simple mode:</strong> 10 sliders and quick presets (Bass +, Vocal, Treble +, Flat).</li>
+<li><strong>Preset per output device:</strong> speakers, USB DAC and headphones each keep their own EQ. Calmix switches the preset when the output changes.</li>
+<li><strong>App mixer:</strong> volume, mute and a level meter for each app.</li>
+<li><strong>Call-safe:</strong> Teams, Zoom, FaceTime, Webex and Slack are never processed. The EQ pauses while an app uses the microphone.</li>
+<li><strong>AutoEQ import:</strong> load a headphone correction from a ParametricEQ.txt file.</li>
+<li><strong>Automatic updates:</strong> Calmix checks for new versions once a day. You can turn it off in Settings.</li>
+<li><strong>About:</strong> version, links to the website, source code and issue tracker in Settings.</li>
+</ul>
+      ]]></description>
+      <enclosure url="https://github.com/softverse-space/calmix/releases/download/v1.0.0/Calmix-1.0.0.dmg" length="3343347" type="application/x-apple-diskimage" sparkle:edSignature="ufpOQQxZcCouG+cjZn/eG8s4mH0EmsqKQgJds5XNKz75khSUIMtxAQhANONiXOg1TdD2ZS0JjO1W7BGiGLMIDg=="/>
+    </item>
   </channel>
 </rss>
