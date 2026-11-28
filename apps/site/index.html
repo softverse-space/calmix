@@ -395,27 +395,34 @@ h2.display { font-size: clamp(38px, 6vw, 88px); }
 }
 @media (max-width: 600px) { .tl-steps { grid-template-columns: 1fr; } }
 
-/* ============ STATEMENTS ============ */
-.inside { text-align: left; }
-.statements { list-style: none; margin: clamp(48px, 8vh, 80px) 0 0; padding: 0; }
-.statements li {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
-  font-size: clamp(28px, 4.4vw, 64px); font-weight: 700; letter-spacing: -.035em; line-height: 1.08;
-  color: var(--ink-3); padding: .32em 0; max-width: 20ch; text-wrap: balance;
-  transition: color 500ms ease;
-}
-.statements li.lit { color: var(--ink); }
+/* ============ FACTS ============ */
+.inside { padding-bottom: clamp(48px, 8vh, 96px); }
+h2.display.sm { font-size: clamp(30px, 3.6vw, 48px); }
+.facts { list-style: none; margin: clamp(32px, 5vh, 56px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; }
+.facts li { border-top: 1px solid var(--hair); padding: 20px 0 28px; font-size: 16px; line-height: 1.45; color: var(--ink-2); }
+.facts strong { display: block; font-size: 17px; color: var(--ink); margin-bottom: 4px; letter-spacing: -.01em; }
+@media (max-width: 900px) { .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .facts { grid-template-columns: 1fr; } }
 
 /* ============ GET ============ */
-.get { text-align: center; padding-bottom: clamp(96px, 14vh, 160px); }
-.get-icon { width: clamp(140px, 18vw, 220px); height: auto; margin: 0 auto 40px; filter: drop-shadow(0 30px 50px rgba(120, 60, 220, .35)); }
-.get .lede { margin-inline: auto; text-align: center; }
-.get .cta { justify-content: center; }
-.steps { list-style: none; padding: 0; margin: clamp(48px, 8vh, 80px) auto 0; max-width: 980px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; text-align: left; counter-reset: st; }
-.steps li { counter-increment: st; border-top: 1px solid var(--hair); padding-top: 18px; font-size: 17px; color: var(--ink-2); }
-.steps li::before { content: counter(st); display: block; font-size: 15px; font-weight: 700; color: var(--ink); margin-bottom: 6px; }
-.steps strong { color: var(--ink); }
-@media (max-width: 760px) { .steps { grid-template-columns: 1fr; gap: 20px; } }
+.get { padding-top: 0; padding-bottom: clamp(72px, 12vh, 128px); }
+.get-card {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 20px 28px;
+  padding: 28px 32px; border-radius: 28px; background: var(--glass-strong); box-shadow: inset 0 0 0 1px var(--hair);
+}
+.get-icon { width: 76px; height: auto; filter: drop-shadow(0 10px 18px rgba(120, 60, 220, .28)); }
+.get-title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); }
+.get-sub { margin: 4px 0 0; font-size: 15px; color: var(--ink-3); }
+.get .cta { margin: 0; justify-content: flex-end; flex-wrap: wrap; }
+.steps { list-style: none; padding: 0; margin: 24px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; counter-reset: st; }
+.steps li { counter-increment: st; font-size: 15px; line-height: 1.45; color: var(--ink-3); padding-left: 32px; position: relative; }
+.steps li::before { content: counter(st); position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: var(--ink); box-shadow: inset 0 0 0 1px var(--hair); }
+.steps strong { color: var(--ink-2); font-weight: 600; }
+@media (max-width: 760px) {
+  .get-card { grid-template-columns: auto minmax(0, 1fr); padding: 22px; }
+  .get .cta { grid-column: 1 / -1; justify-content: flex-start; }
+  .steps { grid-template-columns: 1fr; gap: 14px; }
+}
 
 footer { border-top: 1px solid var(--hair); padding: 28px 0 40px; font-size: 14px; color: var(--ink-3); }
 footer .wrap { display: flex; flex-wrap: wrap; gap: 12px 28px; align-items: center; }
@@ -429,7 +436,6 @@ footer a:hover { text-decoration: underline; }
   .scene { height: auto; }
   .stage { position: relative; height: min(100svh, 1000px); min-height: 760px; }
   .callout { opacity: 1; transform: none; transition: none; }
-  .statements li { color: var(--ink); transition: none; }
   .playhead { animation: none; }
   .shot-stack > .shot { transition: opacity 200ms ease; }
   .shot-stack > .shot.off { filter: none; transform: none; }
@@ -675,14 +681,14 @@ footer a:hover { text-decoration: underline; }
 <!-- 7 INSIDE -->
 <section class="section inside" id="inside" aria-labelledby="inside-title">
   <div class="wrap">
-    <h2 class="display" id="inside-title">Quiet by design.</h2>
-    <ul class="statements" id="statements">
-      <li>No audio driver to install.</li>
-      <li>Your default output device stays as it is.</li>
-      <li>Core Audio process taps add about 8&nbsp;ms of latency.</li>
-      <li>Automatic headroom. Boosts never clip.</li>
-      <li>No telemetry. The only network request is the update check.</li>
-      <li>Open source under Apache&#8209;2.0. Read every line.</li>
+    <h2 class="display sm" id="inside-title">Quiet by design.</h2>
+    <ul class="facts">
+      <li><strong>No audio driver</strong>Calmix uses Core Audio process taps. Nothing to install in the system.</li>
+      <li><strong>Your output stays</strong>The default output device does not change. Calls keep their route.</li>
+      <li><strong>About 8&nbsp;ms latency</strong>Video stays in sync with the sound.</li>
+      <li><strong>Automatic headroom</strong>Calmix lowers the level by the largest boost, so boosts never clip.</li>
+      <li><strong>No telemetry</strong>The only network request is the update check.</li>
+      <li><strong>Open source</strong>Apache&#8209;2.0. The code is on GitHub.</li>
     </ul>
   </div>
 </section>
@@ -690,20 +696,24 @@ footer a:hover { text-decoration: underline; }
 <!-- 8 GET -->
 <section class="section get" id="get" aria-labelledby="get-title">
   <div class="wrap">
-    <img class="get-icon" src="images/icon-512.png" width="512" height="512" loading="lazy" decoding="async" alt="The Calmix app icon: a glowing curve with one node.">
-    <h2 class="display" id="get-title">Free. Open source. Yours.</h2>
-    <p class="lede">Calmix updates itself automatically. It needs macOS 26 or later.</p>
-    <div class="cta">
-      <a class="btn" href="https://github.com/softverse-space/calmix/releases/latest">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg>
-        Download for Mac
-      </a>
-      <a class="link" href="https://github.com/softverse-space/calmix">View the source</a>
+    <div class="get-card">
+      <img class="get-icon" src="images/icon-512.png" width="512" height="512" loading="lazy" decoding="async" alt="">
+      <div>
+        <h2 class="get-title" id="get-title">Calmix for Mac</h2>
+        <p class="get-sub">macOS 26 or later. Updates itself.</p>
+      </div>
+      <div class="cta">
+        <a class="btn" href="https://github.com/softverse-space/calmix/releases/latest">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg>
+          Download
+        </a>
+        <a class="link" href="https://github.com/softverse-space/calmix">Source code</a>
+      </div>
     </div>
     <ol class="steps" aria-label="Get started">
-      <li><strong>Download Calmix</strong> from the latest release on GitHub.</li>
-      <li><strong>Move it to Applications</strong> and open it. The icon appears in the menu bar.</li>
-      <li><strong>Allow “System Audio Recording Only”</strong> when macOS asks. Calmix needs it to shape the sound.</li>
+      <li><strong>Open the .dmg</strong> and drag Calmix to Applications.</li>
+      <li><strong>Start Calmix.</strong> The icon appears in the menu bar.</li>
+      <li><strong>Allow “System Audio Recording Only”</strong> when macOS asks.</li>
     </ol>
   </div>
 </section>
@@ -1187,12 +1197,6 @@ pauseBtn.addEventListener('click', () => {
   document.addEventListener('visibilitychange', () => { if (document.hidden) tl.classList.remove('playing'); });
 }
 
-/* ===================== 7 STATEMENTS light up as they reach the middle of the screen ===================== */
-{
-  const items = document.querySelectorAll('#statements li');
-  const o = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('lit', e.isIntersecting || e.boundingClientRect.top < 0)), { rootMargin: '-38% 0px -38% 0px' });
-  items.forEach(li => o.observe(li));
-}
 })();
 </script>
 </body>

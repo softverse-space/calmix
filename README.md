@@ -1,8 +1,28 @@
+<div align="center">
+
+<img src="apps/site/images/icon-512.png" width="128" height="128" alt="Calmix app icon">
+
 # Calmix
 
-A free, open-source equalizer and app mixer for the macOS menu bar. It is call-safe.
+**Every sound on your Mac. Shaped by you.**
 
-Website: <https://softverse-space.github.io/calmix/>
+A system equalizer and app mixer in the macOS menu bar.<br>
+Teams, Zoom and FaceTime calls stay untouched.
+
+[![macOS 26+](https://img.shields.io/badge/macOS-26%2B-1d1d1f?logo=apple&logoColor=white)](#requirements)
+[![Swift](https://img.shields.io/badge/Swift-SwiftUI-F05138?logo=swift&logoColor=white)](apps/macos)
+[![Release](https://img.shields.io/github/v/release/softverse-space/calmix?label=release&color=7b4dff)](https://github.com/softverse-space/calmix/releases/latest)
+[![License](https://img.shields.io/badge/license-Apache--2.0-2f6feb)](LICENSE)
+
+**[Download Calmix](https://github.com/softverse-space/calmix/releases/latest)** · [Website](https://softverse-space.github.io/calmix/) · [Build from source](#build-from-source) · [Changelog](apps/macos/CHANGELOG.md) · [Decisions (ADR)](docs/adr/README.md)
+
+<img src="docs/images/readme-hero.png" width="860" alt="Calmix popover: Simple mode, Advanced mode with the band editor, and the EQ paused during a Teams call">
+
+| Parametric EQ | Per-app volume | Call-safe | Private |
+|---|---|---|---|
+| Up to 16 bands on the curve, with a live spectrum. | Volume and mute for each app. | The EQ pauses during a call. | No telemetry. No driver. |
+
+</div>
 
 ## What it does
 
